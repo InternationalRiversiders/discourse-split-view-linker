@@ -20,6 +20,7 @@ const RESUME_RETRY_FOR = 5000;
 const ACCEPT_TIMEOUT = 3_000;
 const NAVIGATE_ACK_TIMEOUT = 300;
 const DISCOVERY_TIMEOUT = 100;
+const AUTO_PAIR_FALLBACK = 500;
 
 function randomId() {
   if (globalThis.crypto?.randomUUID) {
@@ -387,7 +388,6 @@ class SplitViewLinker {
     this.pendingAccept = false;
     this.#setNotice(null);
     this.#startDiscovery();
-    this.#sendOffer();
   };
 
   cancelOffer = () => {
@@ -633,10 +633,27 @@ class SplitViewLinker {
     const replies = [...discovery.replies];
 
     if (replies.length === 1) {
+      const requestId = this.offer.requestId;
       this.offer.autoTabId = replies[0];
       this.#sendOffer();
-      this.offer.autoTabId = null;
+
+      setTimeout(() => {
+        if (
+          this.mode !== "offering" ||
+          !this.offer ||
+          this.offer.requestId !== requestId ||
+          !this.offer.autoTabId
+        ) {
+          return;
+        }
+
+        this.offer.autoTabId = null;
+        this.#sendOffer();
+      }, AUTO_PAIR_FALLBACK);
+      return;
     }
+
+    this.#sendOffer();
   }
 
   #handleOffer(data) {
@@ -1154,7 +1171,7 @@ class SplitViewLinker {
   }
 
   #sendOffer() {
-    if (this.mode !== "offering" || !this.offer) {
+    if (this.mode !== "offering" || !this.offer || this.#discovery) {
       return;
     }
 

@@ -81,11 +81,13 @@ After pairing:
   bottom-left of `#main-outlet` while that tab's sidebar is collapsed; expanding
   the sidebar hides the floating copy, and the sidebar-footer button is used
   instead. Both buttons open the same panel.
-- When pairing starts, the initiating tab broadcasts `discover` and the normal
-  `offer` at the same time. Idle, unpaired, visible tabs reply with a targeted
-  `discover-ack` within **100 ms**; exactly one available reply means that tab
-  also gets a targeted auto offer, so it pairs without a manual confirmation.
-  Overlays (if they appeared in the meantime) close when the pairing succeeds.
+- When pairing starts, the initiating tab broadcasts `discover` first and waits
+  **100 ms**. Idle, unpaired, visible tabs reply with a targeted
+  `discover-ack`. Exactly one available reply gets a targeted auto offer, so it
+  pairs without an overlay. Otherwise the tab broadcasts the normal `offer`
+  after the discovery window, and the overlay appears then. If the targeted
+  auto offer is not accepted within **500 ms**, it falls back to the normal
+  broadcast offer.
 - Unpaired tabs do not broadcast periodically: they broadcast a startup
   `discover` (for duplicate-tab detection) and answer `discover`. Only paired
   tabs send periodic `presence`.
@@ -137,6 +139,7 @@ After pairing:
 | Resume retry window after reload | 5 s |
 | Accept handshake timeout | 3 s |
 | Discovery reply window | 100 ms |
+| Auto-pair fallback to broadcast offer | 500 ms |
 | Navigation acknowledgement timeout | 300 ms |
 
 ## Browser support
@@ -169,9 +172,8 @@ After pairing:
 
 ## Manual test checklist
 
-1. Open two visible tabs; start pairing in tab A. Tab B may briefly show the
-   overlay, then pairs automatically; both panels close and both triggers turn
-   green.
+1. Open two visible tabs; start pairing in tab A. Tab B pairs automatically
+   without an overlay; both panels close and both triggers turn green.
 2. Open a third visible tab, disconnect, then start pairing in A again; the
    other visible tabs show the overlay. Pair from one of them and confirm only
    that tab is controlled.

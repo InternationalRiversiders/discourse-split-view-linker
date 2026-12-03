@@ -33,11 +33,13 @@ export default class SplitViewLinkerButton extends Component {
 
   @action
   togglePanel() {
-    if (!this.state.panelOpen) {
-      this.state.panelAnchor = this.triggerElement;
+    if (this.state.panelOpen) {
+      this.state.closePanel();
+      return;
     }
 
-    this.state.panelOpen = !this.state.panelOpen;
+    this.state.panelAnchor = this.triggerElement;
+    this.state.panelOpen = true;
   }
 
   willDestroy() {
@@ -58,6 +60,7 @@ export default class SplitViewLinkerButton extends Component {
           @ariaLabel={{themePrefix "split_view_linker.title"}}
           aria-haspopup="dialog"
           aria-expanded={{this.state.panelOpen}}
+          data-sidebar-keep-open="true"
           class={{this.triggerClass}}
         />
       </div>

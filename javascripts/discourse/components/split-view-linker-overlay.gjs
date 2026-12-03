@@ -56,6 +56,11 @@ export default class SplitViewLinkerOverlay extends Component {
   }
 
   @action
+  stopClickPropagation(event) {
+    event.stopPropagation();
+  }
+
+  @action
   focusCard(element) {
     this.previousActive = document.activeElement;
     (element.querySelector("[data-autofocus]") || element).focus();
@@ -123,13 +128,18 @@ export default class SplitViewLinkerOverlay extends Component {
         class="split-view-linker__toast"
         role="status"
         aria-live="polite"
+        data-sidebar-keep-open="true"
       >{{this.toast.text}}</div>
     {{/if}}
 
     {{#if this.offer}}
       {{bodyClass "split-view-linker--overlay-open"}}
 
-      <div class="split-view-linker__overlay">
+      <div
+        class="split-view-linker__overlay"
+        data-sidebar-keep-open="true"
+        {{on "click" this.stopClickPropagation}}
+      >
         <div
           class="split-view-linker__card"
           role="dialog"
@@ -168,6 +178,7 @@ export default class SplitViewLinkerOverlay extends Component {
               class="btn-primary"
               @icon="link"
               @translatedLabel={{i18n (themePrefix "split_view_linker.accept")}}
+              data-sidebar-keep-open="true"
               @action={{this.state.acceptOffer}}
               @disabled={{this.pending}}
               data-autofocus
@@ -178,6 +189,7 @@ export default class SplitViewLinkerOverlay extends Component {
               @translatedLabel={{i18n
                 (themePrefix "split_view_linker.cancel_request")
               }}
+              data-sidebar-keep-open="true"
               @action={{this.state.cancelIncomingOffer}}
               @disabled={{this.pending}}
             />
@@ -185,6 +197,14 @@ export default class SplitViewLinkerOverlay extends Component {
 
         </div>
       </div>
+    {{/if}}
+
+    {{#if this.state.clickShield}}
+      <div
+        class="split-view-linker__click-shield"
+        aria-hidden="true"
+        data-sidebar-keep-open="true"
+      ></div>
     {{/if}}
   </template>
 }

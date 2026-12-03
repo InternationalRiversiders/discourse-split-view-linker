@@ -137,7 +137,13 @@ export default class SplitViewLinkerPanel extends Component {
   }
 
   @action
-  close() {
+  stopClickPropagation(event) {
+    event.stopPropagation();
+  }
+
+  @action
+  close(event) {
+    event?.stopPropagation();
     const anchor = this.args.anchor;
     const focusTarget = anchor?.matches?.("button")
       ? anchor
@@ -185,6 +191,7 @@ export default class SplitViewLinkerPanel extends Component {
     <div
       class="split-view-linker__backdrop"
       aria-hidden="true"
+      data-sidebar-keep-open="true"
       {{on "click" this.close}}
     ></div>
 
@@ -194,6 +201,8 @@ export default class SplitViewLinkerPanel extends Component {
       aria-modal="true"
       aria-labelledby="split-view-linker-panel-title"
       tabindex="-1"
+      data-sidebar-keep-open="true"
+      {{on "click" this.stopClickPropagation}}
       {{didInsert this.position}}
       {{willDestroy this.cleanup}}
       {{on "keydown" this.onKeydown}}
@@ -211,6 +220,7 @@ export default class SplitViewLinkerPanel extends Component {
         <DButton
           class="btn-flat split-view-linker__close"
           @icon="xmark"
+            data-sidebar-keep-open="true"
           @translatedTitle={{i18n (themePrefix "split_view_linker.close")}}
           @ariaLabel={{themePrefix "split_view_linker.close"}}
           @action={{this.close}}
@@ -248,6 +258,7 @@ export default class SplitViewLinkerPanel extends Component {
             class="btn-primary split-view-linker__action"
             @icon="link"
             @translatedLabel={{i18n (themePrefix "split_view_linker.start")}}
+            data-sidebar-keep-open="true"
             @action={{this.state.startOffer}}
             data-autofocus
           />
@@ -257,6 +268,7 @@ export default class SplitViewLinkerPanel extends Component {
           <DButton
             class="btn-default split-view-linker__action"
             @icon="xmark"
+            data-sidebar-keep-open="true"
             @translatedLabel={{i18n
               (themePrefix "split_view_linker.cancel_request")
             }}
@@ -270,6 +282,7 @@ export default class SplitViewLinkerPanel extends Component {
             class="btn-danger split-view-linker__action"
             @icon="link-slash"
             @translatedLabel={{i18n (themePrefix "split_view_linker.disconnect")}}
+            data-sidebar-keep-open="true"
             @action={{this.state.disconnect}}
             data-autofocus
           />
@@ -280,6 +293,7 @@ export default class SplitViewLinkerPanel extends Component {
             class="btn-default split-view-linker__action"
             @icon="arrows-rotate"
             @translatedLabel={{i18n (themePrefix "split_view_linker.re_pair")}}
+            data-sidebar-keep-open="true"
             @action={{this.state.rePair}}
           />
         {{/if}}

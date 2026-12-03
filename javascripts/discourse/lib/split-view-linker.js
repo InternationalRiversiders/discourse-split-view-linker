@@ -16,6 +16,8 @@ const TICK_INTERVAL = 1000;
 const EXPIRY_INTERVAL = 200;
 const PEER_OFFLINE_AFTER = 3_000;
 const IDENTIFY_FLASH_DURATION = 1_000;
+const CLICK_SHIELD_DURATION = 500;
+const TOUCH_CLICK_GUARD = 700;
 const RESUME_RETRY_FOR = 5000;
 const ACCEPT_TIMEOUT = 3_000;
 const NAVIGATE_ACK_TIMEOUT = 300;
@@ -102,6 +104,7 @@ class SplitViewLinker {
   @tracked pendingAccept = false;
   @tracked offer = null;
   @tracked identityFlash = false;
+  @tracked clickShield = false;
   @tracked isVisible =
     typeof document !== "undefined" && document.visibilityState === "visible";
 
@@ -114,6 +117,8 @@ class SplitViewLinker {
   #expiryTimer = null;
   #noticeTimer = null;
   #identityFlashTimer = null;
+  #clickShieldTimer = null;
+  #lastInsideTouchAt = 0;
   #pendingAcceptTimer = null;
   #pendingNavigate = null;
   #pendingNavigateTimer = null;
@@ -244,6 +249,20 @@ class SplitViewLinker {
       this.#onVisibilityChange()
     );
     document.addEventListener("click", this.#onDocumentClick, true);
+    document.body.addEventListener("click", this.#onBodyPropagation, false);
+    document.body.addEventListener("pointerdown", this.#onBodyPropagation, false);
+    document.body.addEventListener("touchstart", this.#onBodyPropagation, {
+      passive: true,
+    });
+    document.addEventListener("pointerdown", this.#onDocumentPointerDown, true);
+    document.addEventListener("touchstart", this.#onDocumentTouchStart, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener("touchend", this.#onDocumentTouchEnd, {
+      capture: true,
+      passive: false,
+    });
 
     this.#tickTimer = setInterval(() => this.#tick(), TICK_INTERVAL);
     this.#expiryTimer = setInterval(() => this.#checkExpiry(), EXPIRY_INTERVAL);
@@ -284,12 +303,112 @@ class SplitViewLinker {
 
   closePanel = () => {
     this.panelOpen = false;
+    this.#raiseClickShield();
   };
+
+  #raiseClickShield() {
+    this.clickShield = true;
+    clearTimeout(this.#clickShieldTimer);
+    this.#clickShieldTimer = setTimeout(() => {
+      this.clickShield = false;
+      this.#clickShieldTimer = null;
+    }, CLICK_SHIELD_DURATION);
+  }
 
   // Capture clicks on any same-origin link whose URL matches the configured
   // patterns, so forwarding is not limited to topic-list links.
+  #onDocumentPointerDown = (event) => {
+    if (event.pointerType && event.pointerType !== "mouse") {
+      this.#recordInsideTouch(event);
+    }
+  };
+
+  #onDocumentTouchStart = (event) => {
+    this.#recordInsideTouch(event);
+  };
+
+  #onDocumentTouchEnd = (event) => {
+    if (!this.#lastInsideTouchAt) {
+      return;
+    }
+
+    if (Date.now() - this.#lastInsideTouchAt > TOUCH_CLICK_GUARD) {
+      this.#lastInsideTouchAt = 0;
+      return;
+    }
+
+    // If the overlay closed between touchstart and touchend, suppress the
+    // synthetic click before it reaches the content underneath.
+    if (!this.incomingOffer && !this.panelOpen) {
+      event.preventDefault();
+      this.#lastInsideTouchAt = 0;
+    }
+  };
+
+  #isInsideOurUi(element) {
+    return Boolean(element.closest('[class*="split-view-linker"]'));
+  }
+
+  // Runs on body, after Ember's #main dispatcher has delivered target actions
+  // but before document-level click-away handlers such as the mobile
+  // sidebar's collapseSidebar.
+  #onBodyPropagation = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    if (this.#isInsideOurUi(event.target)) {
+      event.stopPropagation();
+    }
+  };
+
+  #recordInsideTouch(event) {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    if (!event.target.closest(".split-view-linker__card")) {
+      return;
+    }
+
+    this.#lastInsideTouchAt = Date.now();
+  }
+
+  #shouldBlockTouchClick(event) {
+    if (!this.#lastInsideTouchAt) {
+      return false;
+    }
+
+    if (Date.now() - this.#lastInsideTouchAt > TOUCH_CLICK_GUARD) {
+      this.#lastInsideTouchAt = 0;
+      return false;
+    }
+
+    if (!(event.target instanceof Element)) {
+      return false;
+    }
+
+    // A click that still lands inside the component is legitimate; a click
+    // that lands on page content right after a touch inside the overlay is
+    // the browser replaying the tap after the overlay disappeared.
+    if (this.#isInsideOurUi(event.target)) {
+      return false;
+    }
+
+    this.#lastInsideTouchAt = 0;
+    return true;
+  }
+
+  // Capture clicks on any same-origin link whose URL matches the configured
+  // patterns, so forwarding is not limited to topic-list clicks.
   #onDocumentClick = (event) => {
     if (!event || event.defaultPrevented) {
+      return;
+    }
+
+    if (this.#shouldBlockTouchClick(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
       return;
     }
 
@@ -404,6 +523,7 @@ class SplitViewLinker {
 
   cancelOffer = () => {
     if (this.mode === "offering") {
+      this.#raiseClickShield();
       this.#stopOffer("cancelled", true);
     }
   };
@@ -420,6 +540,7 @@ class SplitViewLinker {
       return;
     }
 
+    this.#raiseClickShield();
     this.#sendAccept(offer);
   };
 
@@ -464,6 +585,7 @@ class SplitViewLinker {
       requestId: offer.requestId,
     });
 
+    this.#raiseClickShield();
     this.incomingOffer = null;
     this.#setNotice(t("request_cancelled"));
   };
@@ -478,6 +600,7 @@ class SplitViewLinker {
       reason: "manual",
     });
 
+    this.#raiseClickShield();
     this.#clearPairLocal("disconnected", true);
   };
 

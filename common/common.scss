@@ -99,14 +99,15 @@ body.split-view-linker--overlay-open {
   &__backdrop {
     position: fixed;
     inset: 0;
-    z-index: 1900;
+    z-index: 4000;
     background: rgb(0 0 0 / 0.15);
   }
 
   &__panel {
     position: fixed;
-    z-index: 1901;
+    z-index: 4001;
     box-sizing: border-box;
+    touch-action: manipulation;
     width: min(340px, calc(100vw - 16px));
     max-height: calc(100vh - 96px);
     padding: var(--space-4);
@@ -187,10 +188,18 @@ body.split-view-linker--overlay-open {
     background: var(--danger-low);
   }
 
+  &__click-shield {
+    position: fixed;
+    inset: 0;
+    z-index: 5300;
+    background: transparent;
+    touch-action: none;
+  }
+
   &__identity {
     position: fixed;
     inset: 0;
-    z-index: 2200;
+    z-index: 5200;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -235,7 +244,8 @@ body.split-view-linker--overlay-open {
   &__overlay {
     position: fixed;
     inset: 0;
-    z-index: 2000;
+    z-index: 5000;
+    touch-action: manipulation;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -246,6 +256,7 @@ body.split-view-linker--overlay-open {
   &__card {
     box-sizing: border-box;
     width: min(440px, 100%);
+    touch-action: manipulation;
     max-height: calc(100vh - 2 * var(--space-4));
     padding: var(--space-5);
     overflow-y: auto;
@@ -307,7 +318,7 @@ body.split-view-linker--overlay-open {
     position: fixed;
     bottom: var(--space-8);
     left: 50%;
-    z-index: 2100;
+    z-index: 5100;
     box-sizing: border-box;
     max-width: min(480px, calc(100vw - 2 * var(--space-4)));
     padding: var(--space-2) var(--space-4);

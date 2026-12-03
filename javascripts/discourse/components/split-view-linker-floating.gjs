@@ -45,15 +45,21 @@ export default class SplitViewLinkerFloating extends Component {
     // delegated click handling does not reach it. Listen natively.
     this.clickHandler = (event) => {
       event.preventDefault();
+      event.stopPropagation();
       this.togglePanel();
     };
     this.element.addEventListener("click", this.clickHandler);
+
+    this.pointerHandler = (event) => event.stopPropagation();
+    this.element.addEventListener("pointerdown", this.pointerHandler);
   }
 
   @action
   cleanup() {
     this.element?.removeEventListener("click", this.clickHandler);
+    this.element?.removeEventListener("pointerdown", this.pointerHandler);
     this.clickHandler = null;
+    this.pointerHandler = null;
 
     if (this.state.panelAnchor === this.element) {
       this.state.panelOpen = false;
@@ -65,11 +71,13 @@ export default class SplitViewLinkerFloating extends Component {
 
   @action
   togglePanel() {
-    if (!this.state.panelOpen) {
-      this.state.panelAnchor = this.element;
+    if (this.state.panelOpen) {
+      this.state.closePanel();
+      return;
     }
 
-    this.state.panelOpen = !this.state.panelOpen;
+    this.state.panelAnchor = this.element;
+    this.state.panelOpen = true;
   }
 
   <template>
@@ -88,6 +96,7 @@ export default class SplitViewLinkerFloating extends Component {
             @ariaLabel={{themePrefix "split_view_linker.title"}}
             aria-haspopup="dialog"
             aria-expanded={{this.state.panelOpen}}
+            data-sidebar-keep-open="true"
           />
         </div>
       {{/in-element}}

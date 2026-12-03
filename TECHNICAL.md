@@ -142,6 +142,11 @@ javascripts/discourse/lib/split-view-linker.js
 - 侧边栏展开时通过 `body.has-sidebar-page` 隐藏悬浮按钮；收起时显示。
 - 配对成功自动关闭面板，不显示成功 toast。
 - 点击面板绿色状态行发送 `identify`，对端显示角色图标 1 秒，无文字。
+- 触摸端点击配对、取消、断开或关闭面板后，会显示 500ms 透明点击屏障，避免遮罩关闭后的幽灵点击命中页面下方内容。
+- 另外记录触摸是否从配对卡片内开始：若 `touchend` 时遮罩已经关闭则 `preventDefault()`；若随后的 `click` 落到组件外，700ms 内直接拦截。
+- 移动端侧边栏本身是叠加层，Discourse 会在 `document` 上监听点击并收起侧边栏。面板、配对卡片、触发器、toast 和点击屏障都带 `data-sidebar-keep-open`。
+- 另外在 `document.body` 上监听 `click` / `pointerdown` / `touchstart`：事件来自本组件时 `stopPropagation()`。这个时机在 Ember 的 `#main` 分发之后、`document` 的侧边栏收起监听之前，所以不会阻断按钮 action，但能阻止侧边栏被一起收起。
+- 面板/遮罩提升到 `z-index: 4000+`，配对卡片到 `5000+`，确保位于移动端侧边栏叠加层之上。
 
 ## 浏览器支持
 
@@ -180,3 +185,5 @@ javascripts/discourse/lib/split-view-linker.js
 16. 主控端打开面板，点击绿色已配对状态行；B 闪现 1 秒 `rss` 图标。反向操作时 A 闪 `tower-cell`。
 17. A–B 配对后，把 A、B 同时切到后台超过 60s，再切回前台；配对仍存在，图标恢复绿色。
 18. A–B 配对后，在 A 面板点击「重新配对」，选择 C 接受；A–C 配对，B 收到替换提示并断开。再次点击后在 A 取消请求，A–B 应保持原配对。
+19. 触摸屏点击「配对」：配对成功后遮罩关闭，不应再触发页面下方原本位置上的链接或按钮。
+20. 移动端布局下打开侧边栏和面板，点击面板里的文字或按钮；侧边栏和面板都应保持，不应一起消失。点击面板外只关闭面板，侧边栏保持。

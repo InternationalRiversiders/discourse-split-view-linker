@@ -115,6 +115,11 @@ After pairing:
   same-route or in-page links keep their normal behaviour.
 - The controlled pane validates the forwarded URL against the same regex list
   before routing it, so a crafted message cannot navigate it elsewhere.
+- Paired tabs send a targeted `presence` heartbeat every second (the message
+  carries `targetTabId` and `pairId`; other tabs ignore it). If no heartbeat is
+  received for **3 seconds**, the peer is marked offline and the trigger turns
+  red. If no heartbeat is received for **60 seconds**, the pairing is cancelled
+  automatically and a notice is shown.
 - A foreground tab that is paired but whose peer is offline shows the
   no-response notice instead of navigating itself. A second click on the same
   link cancels the pairing. A missing navigation acknowledgement is treated as
@@ -128,6 +133,7 @@ After pairing:
 | Offer validity after last broadcast | 1200 ms |
 | Offer maximum duration | 60 s |
 | Peer considered offline after no presence | 3 s |
+| Pairing cancelled after no presence | 60 s |
 | Resume retry window after reload | 5 s |
 | Accept handshake timeout | 3 s |
 | Discovery reply window | 100 ms |
@@ -156,10 +162,10 @@ After pairing:
 - The component does not use a browser split-view API (there is no page-level
   API for that); it treats the two tabs as ordinary tabs and coordinates them
   with `BroadcastChannel`.
-- A controller whose controlled tab is closed remains "paired but offline"; the
-  trigger and the panel turn red, and **Disconnect** clears the pair. It does not
-  auto-disconnect on a reload (that is intentional, so a refresh keeps the
-  pair).
+- A controller whose controlled tab is closed remains "paired but offline" for
+  up to 60 seconds; the trigger and panel turn red, and **Disconnect** clears it
+  immediately. After 60 seconds without a heartbeat the pairing is cancelled
+  automatically. A quick reload resumes the pair before that deadline.
 
 ## Manual test checklist
 
@@ -198,7 +204,8 @@ After pairing:
 14. Pair A–B, then close B: A's trigger turns red and its panel says the
     controlled pane is not responding; the icon returns to green after B is
     reopened and the pair resumes. Closing A instead turns B's floating trigger
-    red.
+    red. Leave B closed for 60 seconds and confirm A cancels the pairing
+    automatically.
 15. Add `^/c/` to `split_view_linker_forward_url_regexes`, reload both tabs and
     pair again; clicking a category link in A opens it in B. Remove `^/c/` and
     confirm category links stay in A again.

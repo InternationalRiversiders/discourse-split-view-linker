@@ -15,6 +15,7 @@ const OFFER_MAX_DURATION = 60_000;
 const TICK_INTERVAL = 1000;
 const EXPIRY_INTERVAL = 200;
 const PEER_OFFLINE_AFTER = 3_000;
+const PAIR_EXPIRE_AFTER = 60_000;
 const RESUME_RETRY_FOR = 5000;
 const ACCEPT_TIMEOUT = 3_000;
 const NAVIGATE_ACK_TIMEOUT = 300;
@@ -220,6 +221,7 @@ class SplitViewLinker {
       };
       this.peerTitle = this.pair.peerTitle;
       this.peerUrl = this.pair.peerUrl;
+      this.#lastPeerSeenAt = Date.now();
       this.#resumeUntil = Date.now() + RESUME_RETRY_FOR;
     }
 
@@ -1099,12 +1101,14 @@ class SplitViewLinker {
   }
 
   #tick() {
+    const now = Date.now();
+
     if (this.peerOnline) {
       this.#offlineClickUrl = null;
     }
 
     if (this.mode === "offering" && this.offer) {
-      if (Date.now() - this.offer.startedAt >= OFFER_MAX_DURATION) {
+      if (now - this.offer.startedAt >= OFFER_MAX_DURATION) {
         this.#stopOffer("timeout", true);
       } else {
         this.#sendOffer();
@@ -1114,14 +1118,26 @@ class SplitViewLinker {
     if (this.mode === "paired" && this.pair) {
       if (
         this.#lastPeerSeenAt &&
-        Date.now() - this.#lastPeerSeenAt > PEER_OFFLINE_AFTER
+        now - this.#lastPeerSeenAt > PAIR_EXPIRE_AFTER
+      ) {
+        this.#post("unpair", {
+          pairId: this.pair.pairId,
+          reason: "heartbeat-timeout",
+        });
+        this.#clearPairLocal("heartbeat", true);
+        return;
+      }
+
+      if (
+        this.#lastPeerSeenAt &&
+        now - this.#lastPeerSeenAt > PEER_OFFLINE_AFTER
       ) {
         this.peerOnline = false;
       }
 
       this.#postPresence();
 
-      if (!this.peerOnline && this.#resumeUntil > Date.now()) {
+      if (!this.peerOnline && this.#resumeUntil > now) {
         this.#postResume();
       }
     }
@@ -1294,7 +1310,9 @@ class SplitViewLinker {
           ? "notice_pair_expired"
           : reason === "duplicate"
             ? "notice_duplicate"
-            : "notice_disconnected";
+            : reason === "heartbeat"
+              ? "notice_heartbeat_timeout"
+              : "notice_disconnected";
 
     this.#setNotice(t(key));
   }

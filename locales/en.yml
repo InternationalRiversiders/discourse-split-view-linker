@@ -17,6 +17,7 @@ en:
     notice_request_cancelled: "The pairing request was cancelled by \"%{title}\""
     notice_disconnected: "Pairing disconnected"
     notice_replaced: "The previous pairing was replaced by a new one"
+    notice_heartbeat_timeout: "No heartbeat from the other tab for 60 seconds; the pairing was cancelled automatically"
     notice_pair_expired: "The pairing no longer exists on the other tab"
     notice_duplicate: "This tab appears to be a duplicate, so its pairing was reset"
     timeout: "Pairing timed out, please try again"

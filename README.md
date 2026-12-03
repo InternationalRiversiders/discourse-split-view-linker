@@ -9,6 +9,10 @@ windows, etc.), where both tabs stay open and visible.
 
 ## Install
 
+Requires Discourse **2026.5.0** or newer (the component imports
+`discourse/ui-kit/d-button`, which moved to `ui-kit` during the 2026.5
+cycle).
+
 1. Zip the `discourse-split-view-linker` directory (or add it to a theme
    component repository).
 2. In Discourse, go to **Admin → Customize → Themes → Install** and upload the

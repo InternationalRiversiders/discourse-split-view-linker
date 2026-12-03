@@ -23,8 +23,9 @@ cycle).
 The component is a theme component (`"component": true` in `about.json`). It has
 one setting, `split_view_linker_forward_url_regexes`: a list of regular
 expressions matched against the URL path (including query and hash). The default
-`/t/` matches topic URLs. Each list item is one regex; use multiple items instead
-of `|` alternation inside one. Enabling and disabling is handled by the theme's
+`^/t/` matches topic URLs; on a subfolder install, prefix the base path (for
+example `^/forum/t/`). Each list item is one regex; use multiple items instead of
+`|` alternation inside one. Enabling and disabling is handled by the theme's
 normal toggle. It does not require a server-side plugin.
 
 ## Use
@@ -98,7 +99,8 @@ After pairing:
   collision check regenerates the duplicate's id and clears its copied pair.
 - The controller intercepts same-origin link clicks whose URL path (with query
   and hash) matches one of the regexes in
-  `split_view_linker_forward_url_regexes`. The default `/t/` matches topic URLs.
+  `split_view_linker_forward_url_regexes`. The default `^/t/` matches topic URLs
+  (prefix the base path on a subfolder install, for example `^/forum/t/`).
   Plain left clicks are forwarded; Ctrl/Cmd/Shift/middle clicks, links with a
   `target` other than `_self`, `download` links, `data-method` links, and
   same-route or in-page links keep their normal behaviour.

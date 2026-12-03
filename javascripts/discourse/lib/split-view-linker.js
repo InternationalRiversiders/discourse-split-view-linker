@@ -163,7 +163,7 @@ class SplitViewLinker {
 
   get forwardRegexes() {
     if (!this.#forwardRegexCache) {
-      const raw = settings.split_view_linker_forward_url_regexes ?? "/t/";
+      const raw = settings.split_view_linker_forward_url_regexes ?? "^/t/";
       const items = Array.isArray(raw) ? raw : String(raw).split("|");
 
       this.#forwardRegexCache = items

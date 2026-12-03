@@ -19,7 +19,7 @@ en:
     notice_replaced: "The previous pairing was replaced by a new one"
     notice_pair_expired: "The pairing no longer exists on the other tab"
     notice_duplicate: "This tab appears to be a duplicate, so its pairing was reset"
-    timeout: "Pairing timed out. Please try again"
+    timeout: "Pairing timed out, please try again"
     notice_not_visible: "Switch to this tab before starting pairing"
     notice_peer_unavailable: "The controlled pane is not responding; click the same link again to cancel the pairing"
     overlay_title: "Split view pairing request"

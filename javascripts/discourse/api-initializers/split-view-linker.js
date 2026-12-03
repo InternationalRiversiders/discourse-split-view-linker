@@ -1,15 +1,10 @@
 import { apiInitializer } from "discourse/lib/api";
-import { settings } from "virtual:theme";
 import SplitViewLinkerButton from "../components/split-view-linker-button";
 import SplitViewLinkerFloating from "../components/split-view-linker-floating";
 import SplitViewLinkerOverlay from "../components/split-view-linker-overlay";
 import splitViewLinker from "../lib/split-view-linker";
 
 export default apiInitializer((api) => {
-  if (settings.split_view_linker_enabled === false) {
-    return;
-  }
-
   try {
     if (window.top !== window.self) {
       return;

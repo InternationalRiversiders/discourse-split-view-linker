@@ -18,10 +18,10 @@ cycle).
 2. In Discourse, go to **Admin → Customize → Themes → Install** and upload the
    zip (or install from the repository URL).
 3. Add the component to the active theme.
-4. Keep the `split_view_linker_enabled` theme setting enabled.
 
-The component is a theme component (`"component": true` in `about.json`), so it
-does not require a server-side plugin.
+The component is a theme component (`"component": true` in `about.json`) and has
+no settings of its own; it is enabled/disabled with the theme's normal toggle.
+It does not require a server-side plugin.
 
 ## Use
 
@@ -171,7 +171,6 @@ After pairing:
 
 ```
 about.json
-settings.yml
 locales/en.yml
 locales/zh_CN.yml
 common/common.scss

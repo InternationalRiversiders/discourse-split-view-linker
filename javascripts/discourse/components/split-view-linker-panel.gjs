@@ -42,6 +42,10 @@ export default class SplitViewLinkerPanel extends Component {
     );
   }
 
+  get showStatus() {
+    return this.state.mode !== "idle";
+  }
+
   get statusTone() {
     if (this.state.mode === "paired") {
       return this.state.peerOnline ? "linked" : "offline";
@@ -66,7 +70,7 @@ export default class SplitViewLinkerPanel extends Component {
       });
     }
 
-    return i18n(themePrefix("split_view_linker.status_idle"));
+    return "";
   }
 
   @action
@@ -195,13 +199,15 @@ export default class SplitViewLinkerPanel extends Component {
 
       <p class="split-view-linker__description">{{this.description}}</p>
 
-      <div
-        class="split-view-linker__status split-view-linker__status--{{this.statusTone}}"
-        role="status"
-      >
-        <span class="split-view-linker__dot" aria-hidden="true"></span>
-        <span>{{this.statusText}}</span>
-      </div>
+      {{#if this.showStatus}}
+        <div
+          class="split-view-linker__status split-view-linker__status--{{this.statusTone}}"
+          role="status"
+        >
+          <span class="split-view-linker__dot" aria-hidden="true"></span>
+          <span>{{this.statusText}}</span>
+        </div>
+      {{/if}}
 
       {{#if this.showHidden}}
         <p class="split-view-linker__status-note">

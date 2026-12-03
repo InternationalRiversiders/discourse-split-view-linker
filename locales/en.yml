@@ -6,7 +6,6 @@ en:
     button_title_offering: "Waiting for another pane to pair"
     panel_title: "Split view linking"
     description: "Pair this tab with another tab of this site. One tab becomes the controller and the other the controlled pane. Once paired, topic clicks in the controller open in the controlled tab."
-    status_idle: "Not paired."
     status_offering: "Waiting for another tab to confirm…"
     status_master: "Paired. This tab is the controller; the controlled pane is \"%{title}\"."
     status_controlled: "Paired. This tab is the controlled pane; the controller is \"%{title}\"."
@@ -38,6 +37,3 @@ en:
     accept: "Pair"
   theme_metadata:
     description: "Pair two tabs of this site as controller and controlled panes, and forward topic clicks between them."
-    settings:
-      split_view_linker_enabled:
-        description: "Enable split view linking between tabs."

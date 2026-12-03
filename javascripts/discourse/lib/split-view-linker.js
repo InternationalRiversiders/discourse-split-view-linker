@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { i18n } from "discourse-i18n";
 import DiscourseURL from "discourse/lib/url";
-import { settings, themePrefix } from "virtual:theme";
+import { themePrefix } from "virtual:theme";
 
 const CHANNEL_NAME = "discourse-split-view-linker";
 const STORAGE_KEY = "discourse-split-view-linker";
@@ -175,10 +175,6 @@ class SplitViewLinker {
         return;
       }
     } catch {
-      return;
-    }
-
-    if (settings.split_view_linker_enabled === false) {
       return;
     }
 

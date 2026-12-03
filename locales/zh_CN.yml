@@ -6,7 +6,6 @@ zh_CN:
     button_title_offering: "正在等待其他页面配对"
     panel_title: "分栏联动"
     description: "把当前标签页与本网站的另一个标签页配对，一个作为主控端，另一个作为被控端。配对后，在主控页点击话题会直接在被控页打开。"
-    status_idle: "当前未配对。"
     status_offering: "正在等待另一个页面确认…"
     status_master: "已配对。当前页面是主控端，被控端为「%{title}」。"
     status_controlled: "已配对。当前页面是被控端，主控端为「%{title}」。"
@@ -38,6 +37,3 @@ zh_CN:
     accept: "配对"
   theme_metadata:
     description: "把两个标签页配对为主控端与被控端，并在两者之间转发话题点击。"
-    settings:
-      split_view_linker_enabled:
-        description: "启用标签页之间的分栏联动。"

@@ -91,18 +91,19 @@ export default class SplitViewLinkerFloating extends Component {
       return;
     }
 
-    const margin = 12;
     const outlet = document.querySelector("#main-outlet");
     const rect = outlet?.getBoundingClientRect();
 
     if (!rect) {
-      element.style.setProperty("--split-view-linker-left", `${margin}px`);
-      element.style.setProperty("--split-view-linker-bottom", `${margin}px`);
+      element.style.setProperty("--split-view-linker-left", "0px");
+      element.style.setProperty("--split-view-linker-bottom", "0px");
       return;
     }
 
-    const left = Math.max(margin, rect.left + margin);
-    const bottom = Math.max(margin, window.innerHeight - rect.bottom + margin);
+    // Flush with the lower-left corner of the main outlet. Any inset puts the
+    // trigger on top of the content that already lives there.
+    const left = Math.max(0, rect.left);
+    const bottom = Math.max(0, window.innerHeight - rect.bottom);
 
     element.style.setProperty("--split-view-linker-left", `${left}px`);
     element.style.setProperty("--split-view-linker-bottom", `${bottom}px`);

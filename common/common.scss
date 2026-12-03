@@ -42,8 +42,8 @@ body.split-view-linker--overlay-open {
 
   &__floating {
     position: fixed;
-    bottom: var(--split-view-linker-bottom, 12px);
-    left: var(--split-view-linker-left, 12px);
+    bottom: var(--split-view-linker-bottom, 0);
+    left: var(--split-view-linker-left, 0);
     z-index: 1800;
     display: inline-flex;
   }
@@ -340,11 +340,5 @@ body.split-view-linker--overlay-open {
 
   .split-view-linker__card {
     padding: var(--space-4);
-  }
-}
-
-@media (max-width: 700px) {
-  .split-view-linker__floating {
-    bottom: calc(var(--split-view-linker-bottom, 12px) + 56px);
   }
 }

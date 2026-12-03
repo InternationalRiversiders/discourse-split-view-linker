@@ -25,10 +25,6 @@ export default class SplitViewLinkerButton extends Component {
     ].join(" ");
   }
 
-  get showBadge() {
-    return this.state.mode !== "idle";
-  }
-
   @action
   captureTrigger(element) {
     this.triggerElement = element;
@@ -64,9 +60,6 @@ export default class SplitViewLinkerButton extends Component {
           aria-expanded={{this.state.panelOpen}}
           class={{this.triggerClass}}
         />
-        {{#if this.showBadge}}
-          <span class="split-view-linker__badge" aria-hidden="true"></span>
-        {{/if}}
       </div>
     {{/if}}
   </template>

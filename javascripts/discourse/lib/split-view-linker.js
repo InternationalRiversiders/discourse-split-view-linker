@@ -103,6 +103,7 @@ class SplitViewLinker {
   @tracked pendingAccept = false;
   @tracked offer = null;
   @tracked identityFlash = false;
+  @tracked disconnectCountdown = null;
   @tracked isVisible =
     typeof document !== "undefined" && document.visibilityState === "visible";
 
@@ -1188,6 +1189,17 @@ class SplitViewLinker {
         this.peerOnline = false;
       }
 
+      if (this.peerOnline || !this.#lastPeerSeenAt) {
+        this.disconnectCountdown = null;
+      } else {
+        this.disconnectCountdown = Math.max(
+          1,
+          Math.ceil(
+            (PAIR_EXPIRE_AFTER - (now - this.#lastPeerSeenAt)) / 1000
+          )
+        );
+      }
+
       this.#postPresence();
 
       if (!this.peerOnline && this.#resumeUntil > now) {
@@ -1349,6 +1361,7 @@ class SplitViewLinker {
     this.#pendingNavigate = null;
     this.#pendingNavigateTimer = null;
     this.#offlineClickUrl = null;
+    this.disconnectCountdown = null;
     this.identityFlash = false;
     clearTimeout(this.#identityFlashTimer);
     this.#identityFlashTimer = null;

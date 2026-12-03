@@ -204,6 +204,10 @@ body.split-view-linker--overlay-open {
     }
   }
 
+  &__countdown {
+    color: var(--danger);
+  }
+
   &__status-note {
     margin: var(--space-2) 0 0;
     font-size: var(--font-down-1);
@@ -319,6 +323,14 @@ body.split-view-linker--overlay-open {
     border-radius: var(--d-border-radius);
     box-shadow: var(--shadow-dropdown);
     transform: translateX(-50%);
+  }
+
+  &__toast--stacked {
+    bottom: calc(var(--space-8) + 2.6em);
+  }
+
+  &__toast--countdown {
+    background: var(--danger);
   }
 
   &__panel :focus-visible,

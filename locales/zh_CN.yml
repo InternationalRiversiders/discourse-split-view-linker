@@ -17,6 +17,7 @@ zh_CN:
     notice_request_cancelled: "本次配对请求被「%{title}」取消"
     notice_disconnected: "配对已断开"
     notice_replaced: "原有配对已被新的配对替换"
+    auto_disconnect_countdown: "%{seconds} 秒后自动断开配对"
     notice_heartbeat_timeout: "超过 60 秒未收到对方心跳，配对已自动取消"
     notice_pair_expired: "对方页面上的配对已不存在"
     notice_duplicate: "此页面似乎是复制出来的标签页，联动状态已重置"

@@ -42,6 +42,14 @@ export default class SplitViewLinkerPanel extends Component {
     );
   }
 
+  get countdownText() {
+    return this.state.disconnectCountdown
+      ? i18n(themePrefix("split_view_linker.auto_disconnect_countdown"), {
+          seconds: this.state.disconnectCountdown,
+        })
+      : null;
+  }
+
   get hiddenText() {
     const key =
       this.state.role === "master"
@@ -223,6 +231,12 @@ export default class SplitViewLinkerPanel extends Component {
         >
           <span>{{this.statusText}}</span>
         </div>
+      {{/if}}
+
+      {{#if this.countdownText}}
+        <p class="split-view-linker__status-note split-view-linker__countdown">
+          {{this.countdownText}}
+        </p>
       {{/if}}
 
       {{#if this.showHidden}}

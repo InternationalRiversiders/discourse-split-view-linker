@@ -35,12 +35,13 @@ normal toggle. It does not require a server-side plugin.
    view).
 2. In the tab that should act as the controller, click the `tower-cell` icon in
    the sidebar footer (`.sidebar-footer-actions`).
-3. In the panel, click **Start pairing**. The tab starts broadcasting a pairing
-   request once per second.
-4. Every other **visible** tab of the same site shows an overlay:
-   **Pair** / **Cancel pairing request**.
-5. Click **Pair** in the tab that should become the controlled pane. The
-   controller records the pair and starts forwarding matching link clicks.
+3. In the panel, click **Start pairing**. If exactly one other visible tab is
+   running the component, that tab becomes the controlled pane automatically.
+   Otherwise the tab broadcasts the request once per second and every other
+   **visible** tab shows an overlay: **Pair** / **Cancel pairing request**.
+4. When there are multiple visible tabs, click **Pair** in the tab that should
+   become the controlled pane. The controller records the pair and starts
+   forwarding matching link clicks.
 
 After pairing:
 
@@ -55,9 +56,9 @@ After pairing:
   sidebar, so its trigger stays in the sidebar footer; it gets a floating copy
   too if its sidebar is collapsed.
 - If the controller is paired but the controlled tab is known offline, a matching
-  link click is blocked with a notice instead of navigating the controller away.
-  If the peer is online but does not acknowledge a forwarded click within 600 ms,
-  the controller falls back to normal navigation.
+  link click is blocked with a notice; clicking the same link again cancels the
+  pairing. A forwarded click that is not acknowledged within 600 ms is treated
+  the same way: the controller never navigates itself.
 
 ## Behaviour details
 
@@ -80,6 +81,9 @@ After pairing:
   bottom-left of `#main-outlet` while that tab's sidebar is collapsed; expanding
   the sidebar hides the floating copy, and the sidebar-footer button is used
   instead. Both buttons open the same panel.
+- If exactly one other visible tab is detected when pairing starts, it accepts
+  automatically and no overlay is rendered. With two or more other visible tabs,
+  every visible tab shows the overlay and the user chooses.
 - Only tabs with `document.visibilityState === "visible"` render the overlay or
   accept. A background tab shows the overlay when it becomes visible if the
   offer is still being broadcast.
@@ -106,8 +110,10 @@ After pairing:
   same-route or in-page links keep their normal behaviour.
 - The controlled pane validates the forwarded URL against the same regex list
   before routing it, so a crafted message cannot navigate it elsewhere.
-- A foreground tab that is paired but whose peer is offline shows a notice
-  instead of silently navigating itself away from the list.
+- A foreground tab that is paired but whose peer is offline shows the
+  no-response notice instead of navigating itself. A second click on the same
+  link cancels the pairing. A missing navigation acknowledgement is treated as
+  the peer being offline.
 
 ## Timing constants
 
@@ -119,6 +125,7 @@ After pairing:
 | Peer considered offline after no presence | 5 s |
 | Resume retry window after reload | 5 s |
 | Accept handshake timeout | 8 s |
+| Discovery delay before the first offer | 150 ms |
 | Navigation acknowledgement timeout | 600 ms |
 
 ## Browser support
@@ -151,35 +158,43 @@ After pairing:
 
 ## Manual test checklist
 
-1. Open two visible tabs; start pairing in tab A; tab B shows the overlay.
-2. Pair from tab B; both panels close and both triggers turn green.
-3. Click a topic in tab A's list; tab B navigates, tab A stays on the list.
-4. Refresh tab B; tab A briefly shows "not responding", then the pair resumes.
-5. Click **Cancel pairing request** from tab B during a new request; tab A shows
-   the "cancelled by" notice.
-6. Start pairing in tab A, switch tab B to the background before the overlay
-   appears; no overlay while hidden. Bring tab B back; the overlay appears on the
-   next 1-second broadcast.
-7. Pair A–B. Then start pairing in tab C and accept in tab B; tab B warns about
-   the existing pair; after accepting, A–B is disconnected and C–B is paired.
-8. Disconnect from either side; both clear.
-9. Pair A (controller) with B (controlled). Both panels close. B's sidebar
-   collapses and a green `rss` floating trigger appears at the bottom-left of
-   its main outlet. A keeps its sidebar, so it has only the footer trigger (a
-   green `tower-cell`) and no floating trigger.
-10. Collapse A's sidebar manually: a green `tower-cell` floating trigger appears
+1. Open two visible tabs; start pairing in tab A. Tab B is paired
+   automatically without an overlay; both panels close and both triggers turn
+   green.
+2. Open a third visible tab, disconnect, then start pairing in A again; the
+   other visible tabs show the overlay. Pair from one of them and confirm only
+   that tab is controlled.
+3. Click a configured link (a topic link by default) in A; B navigates, A stays.
+4. Close B, then immediately click a topic link in A: A shows the no-response
+   notice and does not navigate itself. Click the same link again and confirm
+   the pair is cancelled.
+5. Refresh B; A briefly shows the offline state, then the pair resumes and the
+   trigger turns green.
+6. With three visible tabs, start pairing in A and click **Cancel pairing
+   request** in one of the others; A shows the "cancelled by" notice.
+7. With three visible tabs, start pairing in A and hide one target before the
+   overlay appears; no overlay while hidden. Bring it back; the overlay appears
+   on the next broadcast.
+8. Pair A–B, then start pairing in C and accept in B; B warns about the existing
+   pair; after accepting, A–B is disconnected and C–B is paired.
+9. Disconnect from either side; both clear.
+10. Pair A (controller) with B (controlled). B's sidebar collapses and a green
+    `rss` floating trigger appears at the bottom-left of its main outlet. A
+    keeps its sidebar, so it has only the footer trigger (a green `tower-cell`)
+    and no floating trigger.
+11. Collapse A's sidebar manually: a green `tower-cell` floating trigger appears
     at the same spot. Expand the sidebar again and the floating trigger
     disappears.
-11. Reload B: its sidebar collapses again automatically (the stored sidebar
+12. Reload B: its sidebar collapses again automatically (the stored sidebar
     preference is untouched), the pair resumes, and the floating `rss` trigger
     is back.
-12. Disconnect B; both floating triggers disappear. B's sidebar stays collapsed
+13. Disconnect B; both floating triggers disappear. B's sidebar stays collapsed
     until it is reopened from the header, where the footer trigger is available.
-13. Pair A–B, then close B: A's trigger turns red and its panel says the
+14. Pair A–B, then close B: A's trigger turns red and its panel says the
     controlled pane is not responding; the icon returns to green after B is
     reopened and the pair resumes. Closing A instead turns B's floating trigger
     red.
-14. Add `^/c/` to `split_view_linker_forward_url_regexes`, reload both tabs and
+15. Add `^/c/` to `split_view_linker_forward_url_regexes`, reload both tabs and
     pair again; clicking a category link in A opens it in B. Remove `^/c/` and
     confirm category links stay in A again.
 

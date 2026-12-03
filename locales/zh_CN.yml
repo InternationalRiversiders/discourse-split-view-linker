@@ -21,7 +21,6 @@ zh_CN:
     notice_offer_timeout: "配对请求已超时。"
     notice_request_cancelled: "本次配对请求被「%{title}」取消。"
     notice_cancelled_locally: "已取消本次配对请求。"
-    notice_paired: "配对成功。"
     notice_disconnected: "配对已断开。"
     notice_replaced: "原有配对已被新的配对替换。"
     notice_pair_expired: "对方页面上的配对已不存在。"

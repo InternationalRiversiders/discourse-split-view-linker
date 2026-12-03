@@ -143,7 +143,7 @@ class SplitViewLinker {
   }
 
   get showFloatingTrigger() {
-    return this.paired && this.role === "controlled";
+    return this.paired;
   }
 
   get triggerTitle() {
@@ -565,7 +565,8 @@ class SplitViewLinker {
       controlledTabId: data.fromTabId,
     });
     this.#post("offer-end", { requestId: data.requestId, reason: "paired" });
-    this.#setNotice(t("notice_paired"));
+    this.panelOpen = false;
+    this.#setNotice(null);
   }
 
   #handlePaired(data) {
@@ -605,7 +606,8 @@ class SplitViewLinker {
       pairId: data.pairId,
     });
     this.#postPresence();
-    this.#setNotice(t("notice_paired"));
+    this.panelOpen = false;
+    this.#setNotice(null);
     this.#collapseApplicationSidebar();
   }
 

@@ -8,8 +8,8 @@ import { themePrefix } from "virtual:theme";
 import splitViewLinker from "../lib/split-view-linker";
 
 // Mirrors the sidebar-footer trigger at the bottom-left corner of the main
-// outlet. It is shown in the controlled pane, whose sidebar is collapsed on
-// pairing, so the panel stays reachable.
+// outlet while a pairing is active. The controlled pane needs it because its
+// sidebar collapses on pairing; the controller gets the same shortcut.
 export default class SplitViewLinkerFloating extends Component {
   element = null;
   resizeObserver = null;

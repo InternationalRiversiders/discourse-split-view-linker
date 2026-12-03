@@ -44,8 +44,8 @@ After pairing:
   tab).
 - The controlled tab can be navigated independently; the controller shows its
   current title in the panel.
-- The controlled tab collapses its sidebar and shows a floating copy of the
-  trigger at the bottom-left of `#main-outlet`.
+- The controlled tab collapses its sidebar. Both tabs then show a floating copy
+  of the trigger at the bottom-left of `#main-outlet`.
 - If the controller is paired but the controlled tab is known offline, a topic
   click is blocked with a notice instead of navigating the controller away from
   the list. If the peer is online but does not acknowledge a forwarded click
@@ -63,11 +63,14 @@ After pairing:
 - Pairing is **manual and target-side confirmed**: the second click happens
   inside the tab that will be controlled, so multiple visible pairs cannot be
   confused.
+- When pairing succeeds, the panel closes automatically and no success toast is
+  shown; the green trigger icon is the confirmation.
 - When a controlled pane completes a pairing, it collapses its own sidebar for
   that tab (the user's stored sidebar preference is not changed; the
   `sidebar-hidden` key is never written), so a reload or a new tab still shows
-  the sidebar. It then shows a floating copy of the trigger at the bottom-left
-  of `#main-outlet`. Both the sidebar-footer button and the floating button open
+  the sidebar. Both tabs then show a floating copy of the trigger at the
+  bottom-left of `#main-outlet`, using the same state icon and size as the
+  sidebar trigger. Both the sidebar-footer button and the floating button open
   the same panel.
 - Only tabs with `document.visibilityState === "visible"` render the overlay or
   accept. A background tab shows the overlay when it becomes visible if the
@@ -134,7 +137,7 @@ After pairing:
 ## Manual test checklist
 
 1. Open two visible tabs; start pairing in tab A; tab B shows the overlay.
-2. Pair from tab B; both panels show the paired state.
+2. Pair from tab B; both panels close and both triggers turn green.
 3. Click a topic in tab A's list; tab B navigates, tab A stays on the list.
 4. Refresh tab B; tab A briefly shows "not responding", then the pair resumes.
 5. Click **Cancel pairing request** from tab B during a new request; tab A shows
@@ -145,11 +148,12 @@ After pairing:
 7. Pair A–B. Then start pairing in tab C and accept in tab B; tab B warns about
    the existing pair; after accepting, A–B is disconnected and C–B is paired.
 8. Disconnect from either side; both clear.
-9. Pair A (controller) with B (controlled). In B, the sidebar collapses and a
-   green `rss` button appears at the bottom-left of the main outlet; the
-   controller keeps a green `tower-cell`. Clicking the floating button in B
-   opens the panel.
-10. Disconnect B; the floating button disappears. Re-open B's sidebar from the
+9. Pair A (controller) with B (controlled). The panel closes on both sides. In
+   B, the sidebar collapses; both A and B show a floating trigger at the
+   bottom-left of the main outlet (A keeps `tower-cell`, B switches to `rss`),
+   both green and the same size as the sidebar trigger. Clicking either floating
+   button opens the same panel.
+10. Disconnect B; both floating buttons disappear. Re-open B's sidebar from the
     header and confirm the footer trigger is back (green `rss` while paired, or
     `tower-cell` when idle).
 11. Pair A (controller) with B (controlled), then close B. A's trigger turns red

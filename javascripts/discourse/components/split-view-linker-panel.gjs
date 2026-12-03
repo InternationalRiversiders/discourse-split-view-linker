@@ -170,8 +170,10 @@ export default class SplitViewLinkerPanel extends Component {
       {{on "keydown" this.onKeydown}}
     >
       <header class="split-view-linker__header">
-        <div class="split-view-linker__heading">
-          {{dIcon "link"}}
+        <div
+          class="split-view-linker__heading split-view-linker__heading--{{this.statusTone}}"
+        >
+          {{dIcon this.state.iconName}}
           <h2 id="split-view-linker-panel-title">
             {{i18n (themePrefix "split_view_linker.panel_title")}}
           </h2>

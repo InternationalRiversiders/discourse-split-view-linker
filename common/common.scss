@@ -122,6 +122,14 @@ body.split-view-linker--overlay-open {
       color: var(--tertiary);
     }
 
+    &--linked .d-icon {
+      color: var(--success);
+    }
+
+    &--offline .d-icon {
+      color: var(--danger);
+    }
+
     h2 {
       margin: 0;
       font-size: var(--font-up-1);

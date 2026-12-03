@@ -21,7 +21,6 @@ en:
     notice_offer_timeout: "Pairing request timed out."
     notice_request_cancelled: "The pairing request was cancelled by \"%{title}\"."
     notice_cancelled_locally: "Pairing request cancelled."
-    notice_paired: "Paired successfully."
     notice_disconnected: "Pairing disconnected."
     notice_replaced: "The previous pairing was replaced by a new one."
     notice_pair_expired: "The pairing no longer exists on the other tab."

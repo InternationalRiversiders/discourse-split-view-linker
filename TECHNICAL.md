@@ -22,6 +22,8 @@ javascripts/discourse/lib/split-view-linker.js
 - 侧边栏按钮渲染在 `sidebar-footer-actions`。
 - 面板、toast、配对遮罩渲染在 `above-site-header`。
 - 悬浮按钮通过 `in-element` 挂到 `document.body`，用 `position: fixed` 固定在浏览器窗口左下角；侧边栏展开时隐藏。
+  - `in-element` 必须传 `insertBefore=null` 才是追加，否则会替换 `body` 内容（曾导致配对后白屏）。
+  - Discourse 的 Ember 根节点是 `#main`，portal 按钮拿不到 Ember 的事件委托，因此用原生 `click` 监听。
 - 核心状态和协议都在 `lib/split-view-linker.js` 的单例中。
 
 ## 传输

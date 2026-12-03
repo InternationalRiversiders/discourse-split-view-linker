@@ -10,6 +10,7 @@ import splitViewLinker from "../lib/split-view-linker";
 // Discourse layout container; CSS pins it to the bottom-left of the viewport.
 export default class SplitViewLinkerFloating extends Component {
   element = null;
+  clickHandler = null;
 
   get bodyElement() {
     return document.body;
@@ -39,10 +40,21 @@ export default class SplitViewLinkerFloating extends Component {
   capture(element) {
     // Anchor the panel to the button so the panel opens above the trigger.
     this.element = element.querySelector("button") ?? element;
+
+    // The portal lives outside `#main`, Discourse's Ember root, so Ember's
+    // delegated click handling does not reach it. Listen natively.
+    this.clickHandler = (event) => {
+      event.preventDefault();
+      this.togglePanel();
+    };
+    this.element.addEventListener("click", this.clickHandler);
   }
 
   @action
   cleanup() {
+    this.element?.removeEventListener("click", this.clickHandler);
+    this.clickHandler = null;
+
     if (this.state.panelAnchor === this.element) {
       this.state.panelOpen = false;
       this.state.panelAnchor = null;
@@ -62,7 +74,8 @@ export default class SplitViewLinkerFloating extends Component {
 
   <template>
     {{#if this.show}}
-      {{#in-element this.bodyElement}}
+      {{! insertBefore=null appends; without it in-element replaces body content. }}
+      {{#in-element this.bodyElement insertBefore=null}}
         <div
           class="split-view-linker__floating"
           {{didInsert this.capture}}
@@ -73,7 +86,6 @@ export default class SplitViewLinkerFloating extends Component {
             @icon={{this.state.iconName}}
             @translatedTitle={{this.title}}
             @ariaLabel={{themePrefix "split_view_linker.title"}}
-            @action={{this.togglePanel}}
             aria-haspopup="dialog"
             aria-expanded={{this.state.panelOpen}}
           />

@@ -34,6 +34,10 @@ export default class SplitViewLinkerPanel extends Component {
     return this.state.mode === "paired";
   }
 
+  get canRePair() {
+    return this.state.mode === "paired" && this.state.role === "master";
+  }
+
   get showHidden() {
     return (
       this.state.mode === "paired" &&
@@ -268,6 +272,15 @@ export default class SplitViewLinkerPanel extends Component {
             @translatedLabel={{i18n (themePrefix "split_view_linker.disconnect")}}
             @action={{this.state.disconnect}}
             data-autofocus
+          />
+        {{/if}}
+
+        {{#if this.canRePair}}
+          <DButton
+            class="btn-default split-view-linker__action"
+            @icon="arrows-rotate"
+            @translatedLabel={{i18n (themePrefix "split_view_linker.re_pair")}}
+            @action={{this.state.rePair}}
           />
         {{/if}}
       </div>

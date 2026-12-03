@@ -1,6 +1,6 @@
 zh_CN:
   split_view_linker:
-    title: "分栏联动"
+    title: "分屏联动"
     waiting: "正在等待另一个页面确认…"
     controlling: "正控制「%{title}」"
     controlled: "正被「%{title}」控制"
@@ -12,6 +12,7 @@ zh_CN:
     start: "开始配对"
     cancel_request: "取消配对请求"
     disconnect: "断开配对"
+    re_pair: "重新配对"
     close: "关闭"
     request_cancelled: "已取消配对请求"
     notice_request_cancelled: "本次配对请求被「%{title}」取消"
@@ -22,7 +23,7 @@ zh_CN:
     timeout: "配对超时，请重试"
     notice_not_visible: "请先切换到这个标签页，再发起配对"
     notice_peer_unavailable: "被控端没有响应，再次点击相同链接取消配对"
-    overlay_title: "分栏联动请求"
+    overlay_title: "分屏联动请求"
     overlay_description: "「%{title}」希望与当前页面配对，并把当前页面设为被控端"
     overlay_warning_paired_master: "接受后将断开本页面当前主控的「%{title}」，并把当前页面设为新的被控端"
     overlay_warning_paired_controlled: "接受后将断开与主控端「%{title}」的配对"

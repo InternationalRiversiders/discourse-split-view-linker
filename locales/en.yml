@@ -1,6 +1,6 @@
 en:
   split_view_linker:
-    title: "Split view linking"
+    title: "Split-screen linking"
     waiting: "Waiting for another tab to confirm…"
     controlling: "Controlling \"%{title}\""
     controlled: "Controlled by \"%{title}\""
@@ -12,6 +12,7 @@ en:
     start: "Start pairing"
     cancel_request: "Cancel pairing request"
     disconnect: "Disconnect"
+    re_pair: "Re-pair"
     close: "Close"
     request_cancelled: "Pairing request cancelled"
     notice_request_cancelled: "The pairing request was cancelled by \"%{title}\""
@@ -22,7 +23,7 @@ en:
     timeout: "Pairing timed out, please try again"
     notice_not_visible: "Switch to this tab before starting pairing"
     notice_peer_unavailable: "The controlled pane is not responding; click the same link again to cancel the pairing"
-    overlay_title: "Split view pairing request"
+    overlay_title: "Split-screen pairing request"
     overlay_description: "\"%{title}\" wants to pair with this tab and make it the controlled pane"
     overlay_warning_paired_master: "Accepting will disconnect the pane this tab currently controls (\"%{title}\") and make this tab the new controlled pane"
     overlay_warning_paired_controlled: "Accepting will disconnect the current pairing with the controller \"%{title}\""

@@ -150,7 +150,7 @@ class SplitViewLinker {
   }
 
   get showFloatingTrigger() {
-    return this.paired;
+    return this.mode !== "idle";
   }
 
   get triggerTitle() {
@@ -370,8 +370,16 @@ class SplitViewLinker {
     this.#navigatePeer(url.href);
   };
 
-  startOffer = () => {
-    if (this.mode !== "idle") {
+  startOffer = () => this.#beginOffer(false);
+
+  rePair = () => this.#beginOffer(true);
+
+  #beginOffer(allowExistingPair) {
+    if (allowExistingPair) {
+      if (this.mode !== "paired" || this.role !== "master" || !this.pair) {
+        return;
+      }
+    } else if (this.mode !== "idle") {
       return;
     }
 
@@ -380,6 +388,8 @@ class SplitViewLinker {
       return;
     }
 
+    // For a re-pair the old pair is kept until a new peer accepts; cancelling
+    // or timing out restores it.
     this.mode = "offering";
     this.offer = {
       requestId: randomId(),
@@ -390,7 +400,7 @@ class SplitViewLinker {
     this.pendingAccept = false;
     this.#setNotice(null);
     this.#startDiscovery();
-  };
+  }
 
   cancelOffer = () => {
     if (this.mode === "offering") {
@@ -748,7 +758,8 @@ class SplitViewLinker {
   #handleOfferEnd(data) {
     if (this.mode === "offering" && this.offer?.requestId === data.requestId) {
       this.offer = null;
-      this.mode = "idle";
+      this.#clearDiscovery();
+      this.mode = this.pair ? "paired" : "idle";
     }
 
     if (this.incomingOffer?.requestId === data.requestId) {
@@ -769,6 +780,15 @@ class SplitViewLinker {
     }
 
     const pairId = randomId();
+    const oldPair = this.pair;
+
+    if (oldPair && oldPair.peerTabId !== data.fromTabId) {
+      this.#post("unpair", {
+        targetTabId: oldPair.peerTabId,
+        pairId: oldPair.pairId,
+        reason: "replaced",
+      });
+    }
 
     this.offer = null;
     this.#clearDiscovery();
@@ -912,7 +932,11 @@ class SplitViewLinker {
   }
 
   #handleUnpair(data) {
-    if (!this.pair || data.pairId !== this.pair.pairId) {
+    if (
+      !this.pair ||
+      data.pairId !== this.pair.pairId ||
+      (data.targetTabId && data.targetTabId !== this.tabId)
+    ) {
       return;
     }
 
@@ -1215,7 +1239,7 @@ class SplitViewLinker {
     const requestId = this.offer?.requestId;
 
     if (this.mode === "offering") {
-      this.mode = "idle";
+      this.mode = this.pair ? "paired" : "idle";
     }
 
     this.offer = null;

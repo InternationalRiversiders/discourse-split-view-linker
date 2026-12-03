@@ -211,7 +211,6 @@ export default class SplitViewLinkerPanel extends Component {
           class="split-view-linker__status split-view-linker__status--{{this.statusTone}}"
           role="status"
         >
-          <span class="split-view-linker__dot" aria-hidden="true"></span>
           <span>{{this.statusText}}</span>
         </div>
       {{/if}}

@@ -195,28 +195,6 @@ body.split-view-linker--overlay-open {
     background: var(--danger-low);
   }
 
-  &__dot {
-    flex: 0 0 auto;
-    width: 8px;
-    height: 8px;
-    margin-top: 0.4em;
-    border-radius: 50%;
-    background: var(--primary-medium);
-  }
-
-  &__status--linked &__dot {
-    background: var(--success);
-  }
-
-  &__status--waiting &__dot {
-    background: var(--tertiary);
-    animation: split-view-linker-pulse 1.2s ease-in-out infinite;
-  }
-
-  &__status--offline &__dot {
-    background: var(--danger);
-  }
-
   &__status-note {
     margin: var(--space-2) 0 0;
     font-size: var(--font-down-1);
@@ -230,7 +208,6 @@ body.split-view-linker--overlay-open {
     font-size: var(--font-down-1);
     line-height: 1.4;
     background: var(--tertiary-low);
-    border-left: 3px solid var(--tertiary);
     border-radius: var(--d-border-radius);
   }
 
@@ -350,8 +327,7 @@ body.split-view-linker--overlay-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .split-view-linker__trigger--offering .d-icon,
-  .split-view-linker__status--waiting .split-view-linker__dot {
+  .split-view-linker__trigger--offering .d-icon {
     animation: none;
   }
 }

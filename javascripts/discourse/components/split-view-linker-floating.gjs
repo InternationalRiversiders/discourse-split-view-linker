@@ -69,7 +69,7 @@ export default class SplitViewLinkerFloating extends Component {
           class={{this.triggerClass}}
           @icon={{this.state.iconName}}
           @translatedTitle={{this.title}}
-          @ariaLabel={{themePrefix "split_view_linker.button_title"}}
+          @ariaLabel={{themePrefix "split_view_linker.title"}}
           @action={{this.togglePanel}}
           aria-haspopup="dialog"
           aria-expanded={{this.state.panelOpen}}

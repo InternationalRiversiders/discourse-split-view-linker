@@ -45,8 +45,8 @@ export default class SplitViewLinkerPanel extends Component {
   get hiddenText() {
     const key =
       this.state.role === "master"
-        ? "status_master_hidden"
-        : "status_controlled_hidden";
+        ? "controlling_peer_hidden"
+        : "controlled_peer_hidden";
 
     return i18n(themePrefix(`split_view_linker.${key}`));
   }
@@ -65,14 +65,12 @@ export default class SplitViewLinkerPanel extends Component {
 
   get statusText() {
     if (this.state.mode === "offering") {
-      return i18n(themePrefix("split_view_linker.status_offering"));
+      return i18n(themePrefix("split_view_linker.waiting"));
     }
 
     if (this.state.mode === "paired") {
-      const role = this.state.role === "master" ? "master" : "controlled";
-      const key = this.state.peerOnline
-        ? `status_${role}`
-        : `status_${role}_offline`;
+      const role = this.state.role === "master" ? "controlling" : "controlled";
+      const key = this.state.peerOnline ? role : `${role}_offline`;
 
       return i18n(themePrefix(`split_view_linker.${key}`), {
         title: this.state.peerTitle || "…",
@@ -193,7 +191,7 @@ export default class SplitViewLinkerPanel extends Component {
         >
           {{dIcon this.state.iconName}}
           <h2 id="split-view-linker-panel-title">
-            {{i18n (themePrefix "split_view_linker.panel_title")}}
+            {{i18n (themePrefix "split_view_linker.title")}}
           </h2>
         </div>
 

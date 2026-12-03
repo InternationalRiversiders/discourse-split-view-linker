@@ -55,7 +55,7 @@ export default class SplitViewLinkerButton extends Component {
           @action={{this.togglePanel}}
           @icon={{this.state.iconName}}
           @translatedTitle={{this.title}}
-          @ariaLabel={{themePrefix "split_view_linker.button_title"}}
+          @ariaLabel={{themePrefix "split_view_linker.title"}}
           aria-haspopup="dialog"
           aria-expanded={{this.state.panelOpen}}
           class={{this.triggerClass}}

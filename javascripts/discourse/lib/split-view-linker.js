@@ -147,19 +147,17 @@ class SplitViewLinker {
 
   get triggerTitle() {
     if (this.paired) {
-      const role = this.role === "master" ? "master" : "controlled";
-      const key = this.peerOnline
-        ? `button_title_${role}`
-        : `button_title_${role}_offline`;
+      const role = this.role === "master" ? "controlling" : "controlled";
+      const key = this.peerOnline ? role : `${role}_offline`;
 
       return t(key, { title: this.peerTitle || "…" });
     }
 
     if (this.mode === "offering") {
-      return t("button_title_offering");
+      return t("waiting");
     }
 
-    return t("button_title");
+    return t("title");
   }
 
   attachContainer(container) {
@@ -366,7 +364,7 @@ class SplitViewLinker {
 
       this.pendingAccept = false;
       this.incomingOffer = null;
-      this.#setNotice(t("notice_accept_timeout"));
+      this.#setNotice(t("timeout"));
     }, ACCEPT_TIMEOUT);
   };
 
@@ -383,7 +381,7 @@ class SplitViewLinker {
     });
 
     this.incomingOffer = null;
-    this.#setNotice(t("notice_cancelled_locally"));
+    this.#setNotice(t("request_cancelled"));
   };
 
   disconnect = () => {
@@ -962,8 +960,8 @@ class SplitViewLinker {
       this.#setNotice(
         t(
           reason === "timeout"
-            ? "notice_offer_timeout"
-            : "notice_offer_cancelled"
+            ? "timeout"
+            : "request_cancelled"
         )
       );
     }

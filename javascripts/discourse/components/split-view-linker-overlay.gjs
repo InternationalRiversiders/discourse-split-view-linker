@@ -30,22 +30,6 @@ export default class SplitViewLinkerOverlay extends Component {
     return this.state.pendingAccept;
   }
 
-  get countdownToast() {
-    if (this.state.panelOpen || !this.state.disconnectCountdown) {
-      return null;
-    }
-
-    return i18n(themePrefix("split_view_linker.auto_disconnect_countdown"), {
-      seconds: this.state.disconnectCountdown,
-    });
-  }
-
-  get toastClass() {
-    return this.countdownToast
-      ? "split-view-linker__toast split-view-linker__toast--stacked"
-      : "split-view-linker__toast";
-  }
-
   get description() {
     return i18n(themePrefix("split_view_linker.overlay_description"), {
       title: this.offer?.masterTitle || "…",
@@ -135,16 +119,11 @@ export default class SplitViewLinkerOverlay extends Component {
     {{/if}}
 
     {{#if this.toast}}
-      <div class={{this.toastClass}} role="status" aria-live="polite">
-        {{this.toast.text}}
-      </div>
-    {{/if}}
-
-    {{#if this.countdownToast}}
       <div
-        class="split-view-linker__toast split-view-linker__toast--countdown"
-        role="timer"
-      >{{this.countdownToast}}</div>
+        class="split-view-linker__toast"
+        role="status"
+        aria-live="polite"
+      >{{this.toast.text}}</div>
     {{/if}}
 
     {{#if this.offer}}

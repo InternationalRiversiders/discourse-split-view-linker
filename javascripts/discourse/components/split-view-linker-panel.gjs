@@ -18,10 +18,6 @@ export default class SplitViewLinkerPanel extends Component {
     return i18n(themePrefix("split_view_linker.description"));
   }
 
-  get hint() {
-    return i18n(themePrefix("split_view_linker.hint"));
-  }
-
   get notice() {
     return this.state.notice;
   }
@@ -245,8 +241,6 @@ export default class SplitViewLinkerPanel extends Component {
           />
         {{/if}}
       </div>
-
-      <p class="split-view-linker__hint">{{this.hint}}</p>
     </div>
   </template>
 }

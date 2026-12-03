@@ -1,0 +1,1039 @@
+import { tracked } from "@glimmer/tracking";
+import { i18n } from "discourse-i18n";
+import DiscourseURL from "discourse/lib/url";
+import { settings, themePrefix } from "virtual:theme";
+
+const CHANNEL_NAME = "discourse-split-view-linker";
+const STORAGE_KEY = "discourse-split-view-linker";
+const PROTOCOL_VERSION = 1;
+
+const OFFER_TTL = 1500;
+const OFFER_MAX_DURATION = 60_000;
+const TICK_INTERVAL = 1000;
+const EXPIRY_INTERVAL = 200;
+const PEER_OFFLINE_AFTER = 5000;
+const RESUME_RETRY_FOR = 5000;
+const ACCEPT_TIMEOUT = 8000;
+const NAVIGATE_ACK_TIMEOUT = 600;
+
+function randomId() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function t(key, params) {
+  return i18n(themePrefix(`split_view_linker.${key}`), params);
+}
+
+class LocalStorageChannel {
+  constructor(name, onMessage) {
+    this.name = name;
+    this.key = `${name}:message`;
+    this.onMessage = onMessage;
+
+    this.listener = (event) => {
+      if (event.key !== this.key || !event.newValue) {
+        return;
+      }
+
+      try {
+        const data = JSON.parse(event.newValue);
+        if (data?.__channel === this.name) {
+          this.onMessage({ data });
+        }
+      } catch {
+        // Ignore malformed messages written by other tabs.
+      }
+    };
+
+    window.addEventListener("storage", this.listener);
+  }
+
+  postMessage(data) {
+    try {
+      localStorage.setItem(
+        this.key,
+        JSON.stringify({ ...data, __channel: this.name, __nonce: randomId() })
+      );
+    } catch {
+      // Storage can be unavailable; pairing simply stops working.
+    }
+  }
+}
+
+class Channel {
+  constructor(name, onMessage) {
+    if (typeof BroadcastChannel !== "undefined") {
+      this.broadcast = new BroadcastChannel(name);
+      this.broadcast.onmessage = onMessage;
+    } else {
+      this.local = new LocalStorageChannel(name, onMessage);
+    }
+  }
+
+  postMessage(data) {
+    this.broadcast?.postMessage(data);
+    this.local?.postMessage(data);
+  }
+}
+
+class SplitViewLinker {
+  @tracked started = false;
+  @tracked panelOpen = false;
+  @tracked panelAnchor = null;
+  @tracked mode = "idle";
+  @tracked role = null;
+  @tracked pair = null;
+  @tracked incomingOffer = null;
+  @tracked peerOnline = false;
+  @tracked peerVisible = false;
+  @tracked peerTitle = "";
+  @tracked peerUrl = "";
+  @tracked notice = null;
+  @tracked pendingAccept = false;
+  @tracked offer = null;
+  @tracked isVisible =
+    typeof document !== "undefined" && document.visibilityState === "visible";
+
+  tabId = "";
+
+  #instanceId = "";
+  #startedAt = 0;
+  #channel = null;
+  #tickTimer = null;
+  #expiryTimer = null;
+  #noticeTimer = null;
+  #pendingAcceptTimer = null;
+  #pendingNavigate = null;
+  #pendingNavigateTimer = null;
+  #lastPeerSeenAt = 0;
+  #resumeUntil = 0;
+  #regeneratedTabId = false;
+
+  start() {
+    if (this.started) {
+      return;
+    }
+
+    try {
+      if (window.top !== window.self) {
+        return;
+      }
+    } catch {
+      return;
+    }
+
+    if (settings.split_view_linker_enabled === false) {
+      return;
+    }
+
+    this.started = true;
+    this.#startedAt = Date.now();
+    this.#instanceId = randomId();
+
+    const stored = this.#readStorage();
+    this.tabId = stored.tabId || randomId();
+
+    if (stored.role && stored.pairId && stored.peerTabId) {
+      this.mode = "paired";
+      this.role = stored.role;
+      this.pair = {
+        pairId: stored.pairId,
+        peerTabId: stored.peerTabId,
+        peerTitle: stored.peerTitle || "",
+        peerUrl: stored.peerUrl || "",
+      };
+      this.peerTitle = this.pair.peerTitle;
+      this.peerUrl = this.pair.peerUrl;
+      this.#resumeUntil = Date.now() + RESUME_RETRY_FOR;
+    }
+
+    this.#saveStorage();
+
+    try {
+      this.#channel = new Channel(CHANNEL_NAME, (event) =>
+        this.#onMessage(event)
+      );
+    } catch {
+      this.started = false;
+      return;
+    }
+
+    window.addEventListener("pagehide", () => this.#onPageHide());
+    document.addEventListener("visibilitychange", () =>
+      this.#onVisibilityChange()
+    );
+
+    this.#tickTimer = setInterval(() => this.#tick(), TICK_INTERVAL);
+    this.#expiryTimer = setInterval(() => this.#checkExpiry(), EXPIRY_INTERVAL);
+
+    this.#post("hello", {
+      instanceId: this.#instanceId,
+      startedAt: this.#startedAt,
+    });
+
+    if (this.mode === "paired") {
+      this.#postResume();
+    }
+  }
+
+  // Called by the api initializer after each client-side route change.
+  onPageChange() {
+    this.panelOpen = false;
+
+    if (this.mode !== "paired") {
+      return;
+    }
+
+    this.#postPresence();
+
+    if (this.role === "controlled") {
+      this.#post("location", {
+        targetTabId: this.pair.peerTabId,
+        pairId: this.pair.pairId,
+      });
+    }
+  }
+
+  // Behavior transformer for topic list clicks. Stops the default navigation
+  // when this tab is the controller of a live pair.
+  handleTopicListClick = ({ event, topic }, next) => {
+    if (!event || event.defaultPrevented) {
+      return next();
+    }
+
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      (event.button !== undefined && event.button !== 0)
+    ) {
+      return next();
+    }
+
+    if (!(event.target instanceof Element)) {
+      return next();
+    }
+
+    const link = event.target.closest("a.title, a.raw-topic-link");
+    if (!link) {
+      return next();
+    }
+
+    const url = topic?.url || link.href;
+    if (!this.#isTopicUrl(url)) {
+      return next();
+    }
+
+    if (this.mode !== "paired" || this.role !== "master") {
+      return next();
+    }
+
+    event.preventDefault();
+
+    if (!this.peerOnline) {
+      this.#setNotice(t("notice_peer_unavailable"));
+      return false;
+    }
+
+    this.#navigatePeer(url);
+    return false;
+  };
+
+  closePanel = () => {
+    this.panelOpen = false;
+  };
+
+  startOffer = () => {
+    if (this.mode !== "idle") {
+      return;
+    }
+
+    if (!this.isVisible) {
+      this.#setNotice(t("notice_not_visible"));
+      return;
+    }
+
+    this.mode = "offering";
+    this.offer = { requestId: randomId(), startedAt: Date.now() };
+    this.incomingOffer = null;
+    this.pendingAccept = false;
+    this.#setNotice(null);
+    this.#sendOffer();
+  };
+
+  cancelOffer = () => {
+    if (this.mode === "offering") {
+      this.#stopOffer("cancelled", true);
+    }
+  };
+
+  acceptOffer = () => {
+    const offer = this.incomingOffer;
+
+    if (
+      !offer ||
+      this.pendingAccept ||
+      !this.isVisible ||
+      Date.now() > offer.expiresAt
+    ) {
+      return;
+    }
+
+    this.pendingAccept = true;
+    this.#setNotice(null);
+
+    const existing = this.pair;
+    if (this.mode === "offering") {
+      this.#stopOffer("superseded", false);
+    }
+
+    this.#post("accept", {
+      targetTabId: offer.masterTabId,
+      requestId: offer.requestId,
+      hasExistingPair: !!existing,
+      existingPairId: existing?.pairId,
+      existingPeerTabId: existing?.peerTabId,
+      visible: true,
+    });
+
+    this.#pendingAcceptTimer = setTimeout(() => {
+      if (!this.pendingAccept) {
+        return;
+      }
+
+      this.pendingAccept = false;
+      this.incomingOffer = null;
+      this.#setNotice(t("notice_accept_timeout"));
+    }, ACCEPT_TIMEOUT);
+  };
+
+  cancelIncomingOffer = () => {
+    const offer = this.incomingOffer;
+
+    if (!offer || this.pendingAccept) {
+      return;
+    }
+
+    this.#post("offer-cancel", {
+      targetTabId: offer.masterTabId,
+      requestId: offer.requestId,
+    });
+
+    this.incomingOffer = null;
+    this.#setNotice(t("notice_cancelled_locally"));
+  };
+
+  disconnect = () => {
+    if (this.mode !== "paired" || !this.pair) {
+      return;
+    }
+
+    this.#post("unpair", {
+      pairId: this.pair.pairId,
+      reason: "manual",
+    });
+
+    this.#clearPairLocal("disconnected", true);
+  };
+
+  #onMessage(event) {
+    const data = event?.data;
+
+    if (!data || data.v !== PROTOCOL_VERSION) {
+      return;
+    }
+
+    if (data.type === "hello" && data.fromTabId === this.tabId) {
+      if (data.instanceId && data.instanceId !== this.#instanceId) {
+        this.#handleHelloConflict(data);
+      }
+      return;
+    }
+
+    if (data.type === "tab-conflict" && data.targetTabId === this.tabId) {
+      this.#handleTabConflict();
+      return;
+    }
+
+    if (data.fromTabId === this.tabId) {
+      return;
+    }
+
+    switch (data.type) {
+      case "offer":
+        this.#handleOffer(data);
+        break;
+      case "offer-cancel":
+        this.#handleOfferCancel(data);
+        break;
+      case "offer-end":
+        this.#handleOfferEnd(data);
+        break;
+      case "accept":
+        this.#handleAccept(data);
+        break;
+      case "paired":
+        this.#handlePaired(data);
+        break;
+      case "paired-ack":
+        this.#handlePairedAck(data);
+        break;
+      case "unpair":
+        this.#handleUnpair(data);
+        break;
+      case "presence":
+        this.#handlePresence(data);
+        break;
+      case "resume":
+        this.#handleResume(data);
+        break;
+      case "resume-ack":
+        this.#handleResumeAck(data);
+        break;
+      case "resume-miss":
+        this.#handleResumeMiss(data);
+        break;
+      case "navigate":
+        this.#handleNavigate(data);
+        break;
+      case "navigate-ack":
+        this.#handleNavigateAck(data);
+        break;
+      case "location":
+        this.#handleLocation(data);
+        break;
+      case "suspend":
+        this.#handleSuspend(data);
+        break;
+    }
+  }
+
+  #handleOffer(data) {
+    if (this.pendingAccept) {
+      return;
+    }
+
+    if (this.mode === "paired" && this.pair?.peerTabId === data.fromTabId) {
+      return;
+    }
+
+    const now = Date.now();
+
+    if (this.incomingOffer?.requestId === data.requestId) {
+      this.incomingOffer = {
+        ...this.incomingOffer,
+        masterTitle: data.fromTitle,
+        masterUrl: data.fromUrl,
+        expiresAt: now + OFFER_TTL,
+      };
+      return;
+    }
+
+    this.incomingOffer = {
+      requestId: data.requestId,
+      masterTabId: data.fromTabId,
+      masterTitle: data.fromTitle,
+      masterUrl: data.fromUrl,
+      expiresAt: now + OFFER_TTL,
+    };
+  }
+
+  #handleOfferCancel(data) {
+    if (this.mode === "offering" && this.offer?.requestId === data.requestId) {
+      this.#stopOffer("cancelled", false);
+      this.#setNotice(
+        t("notice_request_cancelled", { title: data.fromTitle || "…" })
+      );
+      return;
+    }
+
+    if (this.incomingOffer?.requestId === data.requestId) {
+      this.incomingOffer = null;
+      this.pendingAccept = false;
+      this.#clearPendingAcceptTimer();
+    }
+  }
+
+  #handleOfferEnd(data) {
+    if (this.mode === "offering" && this.offer?.requestId === data.requestId) {
+      this.offer = null;
+      this.mode = "idle";
+    }
+
+    if (this.incomingOffer?.requestId === data.requestId) {
+      this.incomingOffer = null;
+      this.pendingAccept = false;
+      this.#clearPendingAcceptTimer();
+    }
+  }
+
+  #handleAccept(data) {
+    if (
+      data.targetTabId !== this.tabId ||
+      this.mode !== "offering" ||
+      !this.offer ||
+      data.requestId !== this.offer.requestId
+    ) {
+      return;
+    }
+
+    const pairId = randomId();
+
+    this.offer = null;
+    this.mode = "paired";
+    this.role = "master";
+    this.pair = {
+      pairId,
+      peerTabId: data.fromTabId,
+      peerTitle: data.fromTitle,
+      peerUrl: data.fromUrl,
+    };
+    this.peerTitle = data.fromTitle || "";
+    this.peerUrl = data.fromUrl || "";
+    this.peerOnline = true;
+    this.peerVisible = data.visible !== false;
+    this.incomingOffer = null;
+    this.pendingAccept = false;
+    this.#lastPeerSeenAt = Date.now();
+    this.#saveStorage();
+
+    this.#post("paired", {
+      targetTabId: data.fromTabId,
+      pairId,
+      masterTabId: this.tabId,
+      masterTitle: document.title,
+      masterUrl: window.location.href,
+      controlledTabId: data.fromTabId,
+    });
+    this.#post("offer-end", { requestId: data.requestId, reason: "paired" });
+    this.#setNotice(t("notice_paired"));
+  }
+
+  #handlePaired(data) {
+    if (
+      !data.pairId ||
+      data.targetTabId !== this.tabId ||
+      this.pair?.pairId === data.pairId
+    ) {
+      return;
+    }
+
+    const oldPair = this.pair;
+    if (oldPair) {
+      this.#post("unpair", { pairId: oldPair.pairId, reason: "replaced" });
+    }
+
+    this.mode = "paired";
+    this.role = "controlled";
+    this.pair = {
+      pairId: data.pairId,
+      peerTabId: data.masterTabId,
+      peerTitle: data.masterTitle,
+      peerUrl: data.masterUrl,
+    };
+    this.peerTitle = data.masterTitle || "";
+    this.peerUrl = data.masterUrl || "";
+    this.peerOnline = true;
+    this.peerVisible = true;
+    this.incomingOffer = null;
+    this.pendingAccept = false;
+    this.#clearPendingAcceptTimer();
+    this.#lastPeerSeenAt = Date.now();
+    this.#saveStorage();
+
+    this.#post("paired-ack", {
+      targetTabId: data.masterTabId,
+      pairId: data.pairId,
+    });
+    this.#postPresence();
+    this.#setNotice(t("notice_paired"));
+  }
+
+  #handlePairedAck(data) {
+    if (data.targetTabId !== this.tabId) {
+      return;
+    }
+
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      return;
+    }
+
+    if (data.fromTabId !== this.pair.peerTabId) {
+      return;
+    }
+
+    this.peerOnline = true;
+    this.#lastPeerSeenAt = Date.now();
+  }
+
+  #handleUnpair(data) {
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      return;
+    }
+
+    this.#clearPairLocal(
+      data.reason === "replaced" ? "replaced" : "disconnected",
+      true
+    );
+  }
+
+  #handlePresence(data) {
+    if (data.targetTabId !== this.tabId) {
+      return;
+    }
+
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      return;
+    }
+
+    if (data.fromTabId !== this.pair.peerTabId) {
+      return;
+    }
+
+    this.peerOnline = true;
+    this.peerVisible = data.visible !== false;
+    this.#lastPeerSeenAt = Date.now();
+
+    if (data.fromTitle && data.fromTitle !== this.peerTitle) {
+      this.peerTitle = data.fromTitle;
+      this.pair = { ...this.pair, peerTitle: data.fromTitle };
+    }
+
+    if (data.fromUrl) {
+      this.peerUrl = data.fromUrl;
+    }
+  }
+
+  #handleResume(data) {
+    if (data.targetTabId !== this.tabId) {
+      return;
+    }
+
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      this.#post("resume-miss", {
+        targetTabId: data.fromTabId,
+        pairId: data.pairId,
+      });
+      return;
+    }
+
+    if (data.fromTabId !== this.pair.peerTabId) {
+      return;
+    }
+
+    this.peerOnline = true;
+    this.#lastPeerSeenAt = Date.now();
+
+    if (data.fromTitle) {
+      this.peerTitle = data.fromTitle;
+    }
+
+    if (data.fromUrl) {
+      this.peerUrl = data.fromUrl;
+    }
+
+    this.#post("resume-ack", {
+      targetTabId: data.fromTabId,
+      pairId: data.pairId,
+      role: this.role,
+      visible: this.isVisible,
+    });
+  }
+
+  #handleResumeAck(data) {
+    if (data.targetTabId !== this.tabId) {
+      return;
+    }
+
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      return;
+    }
+
+    if (data.fromTabId !== this.pair.peerTabId) {
+      return;
+    }
+
+    this.peerOnline = true;
+    this.peerVisible = data.visible !== false;
+    this.#lastPeerSeenAt = Date.now();
+
+    if (data.fromTitle) {
+      this.peerTitle = data.fromTitle;
+    }
+
+    if (data.fromUrl) {
+      this.peerUrl = data.fromUrl;
+    }
+  }
+
+  #handleResumeMiss(data) {
+    if (data.targetTabId !== this.tabId) {
+      return;
+    }
+
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      return;
+    }
+
+    this.#clearPairLocal("expired", true);
+  }
+
+  #handleNavigate(data) {
+    if (
+      this.mode !== "paired" ||
+      this.role !== "controlled" ||
+      !this.pair ||
+      data.pairId !== this.pair.pairId ||
+      data.fromTabId !== this.pair.peerTabId ||
+      !this.#isTopicUrl(data.url)
+    ) {
+      return;
+    }
+
+    this.#post("navigate-ack", {
+      targetTabId: data.fromTabId,
+      requestId: data.requestId,
+    });
+
+    DiscourseURL.routeTo(data.url);
+  }
+
+  #handleNavigateAck(data) {
+    if (data.targetTabId !== this.tabId) {
+      return;
+    }
+
+    if (this.#pendingNavigate?.requestId !== data.requestId) {
+      return;
+    }
+
+    clearTimeout(this.#pendingNavigateTimer);
+    this.#pendingNavigate = null;
+    this.#pendingNavigateTimer = null;
+  }
+
+  #handleLocation(data) {
+    if (data.targetTabId !== this.tabId) {
+      return;
+    }
+
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      return;
+    }
+
+    if (data.fromTabId !== this.pair.peerTabId) {
+      return;
+    }
+
+    if (data.fromTitle) {
+      this.peerTitle = data.fromTitle;
+    }
+
+    if (data.fromUrl) {
+      this.peerUrl = data.fromUrl;
+    }
+  }
+
+  #handleSuspend(data) {
+    if (!this.pair || data.pairId !== this.pair.pairId) {
+      return;
+    }
+
+    if (data.fromTabId === this.pair.peerTabId) {
+      this.peerOnline = false;
+    }
+  }
+
+  #handleHelloConflict(data) {
+    const theirStartedAt = data.startedAt || 0;
+    const newer =
+      this.#startedAt > theirStartedAt ||
+      (this.#startedAt === theirStartedAt &&
+        this.#instanceId > (data.instanceId || ""));
+
+    if (newer) {
+      this.#regenerateTabId();
+    } else {
+      this.#post("tab-conflict", {
+        targetTabId: data.fromTabId,
+        startedAt: this.#startedAt,
+      });
+    }
+  }
+
+  #handleTabConflict() {
+    if (this.#regeneratedTabId) {
+      return;
+    }
+
+    this.#regenerateTabId();
+  }
+
+  #regenerateTabId() {
+    this.#regeneratedTabId = true;
+    this.tabId = randomId();
+    this.#post("hello", {
+      instanceId: this.#instanceId,
+      startedAt: this.#startedAt,
+    });
+
+    if (this.pair || this.mode !== "idle") {
+      this.#clearPairLocal("duplicate", true);
+    } else {
+      this.#saveStorage();
+    }
+  }
+
+  #tick() {
+    if (this.mode === "offering" && this.offer) {
+      if (Date.now() - this.offer.startedAt >= OFFER_MAX_DURATION) {
+        this.#stopOffer("timeout", true);
+      } else {
+        this.#sendOffer();
+      }
+    }
+
+    if (this.mode === "paired" && this.pair) {
+      if (
+        this.#lastPeerSeenAt &&
+        Date.now() - this.#lastPeerSeenAt > PEER_OFFLINE_AFTER
+      ) {
+        this.peerOnline = false;
+      }
+
+      this.#postPresence();
+
+      if (!this.peerOnline && this.#resumeUntil > Date.now()) {
+        this.#postResume();
+      }
+    }
+  }
+
+  #checkExpiry() {
+    if (
+      this.incomingOffer &&
+      !this.pendingAccept &&
+      Date.now() > this.incomingOffer.expiresAt
+    ) {
+      this.incomingOffer = null;
+    }
+  }
+
+  #sendOffer() {
+    if (this.mode !== "offering" || !this.offer) {
+      return;
+    }
+
+    this.#post("offer", {
+      requestId: this.offer.requestId,
+      startedAt: this.offer.startedAt,
+    });
+  }
+
+  #stopOffer(reason, notify) {
+    const requestId = this.offer?.requestId;
+
+    if (this.mode === "offering") {
+      this.mode = "idle";
+    }
+
+    this.offer = null;
+
+    if (requestId) {
+      this.#post("offer-end", { requestId, reason });
+    }
+
+    if (notify) {
+      this.#setNotice(
+        t(
+          reason === "timeout"
+            ? "notice_offer_timeout"
+            : "notice_offer_cancelled"
+        )
+      );
+    }
+  }
+
+  #postResume() {
+    if (!this.pair) {
+      return;
+    }
+
+    this.#post("resume", {
+      targetTabId: this.pair.peerTabId,
+      pairId: this.pair.pairId,
+      role: this.role,
+    });
+  }
+
+  #postPresence() {
+    if (!this.pair) {
+      return;
+    }
+
+    this.#post("presence", {
+      targetTabId: this.pair.peerTabId,
+      pairId: this.pair.pairId,
+      role: this.role,
+      visible: this.isVisible,
+    });
+  }
+
+  #navigatePeer(url) {
+    if (!this.pair) {
+      return;
+    }
+
+    const requestId = randomId();
+    this.#pendingNavigate = { requestId, url };
+    clearTimeout(this.#pendingNavigateTimer);
+
+    this.#pendingNavigateTimer = setTimeout(() => {
+      const pending = this.#pendingNavigate;
+      this.#pendingNavigate = null;
+      this.#pendingNavigateTimer = null;
+
+      if (pending?.requestId === requestId) {
+        // The controlled tab did not acknowledge; fall back to the usual
+        // navigation rather than swallowing the click.
+        DiscourseURL.routeTo(pending.url);
+      }
+    }, NAVIGATE_ACK_TIMEOUT);
+
+    this.#post("navigate", {
+      targetTabId: this.pair.peerTabId,
+      pairId: this.pair.pairId,
+      url,
+      requestId,
+    });
+  }
+
+  #onVisibilityChange() {
+    this.isVisible = document.visibilityState === "visible";
+
+    if (this.mode === "paired") {
+      this.#postPresence();
+    }
+  }
+
+  #onPageHide() {
+    if (!this.pair) {
+      return;
+    }
+
+    this.#post("suspend", {
+      targetTabId: this.pair.peerTabId,
+      pairId: this.pair.pairId,
+    });
+  }
+
+  #clearPairLocal(reason, notify) {
+    this.mode = "idle";
+    this.role = null;
+    this.pair = null;
+    this.offer = null;
+    this.incomingOffer = null;
+    this.pendingAccept = false;
+    this.peerOnline = false;
+    this.peerVisible = false;
+    this.peerTitle = "";
+    this.peerUrl = "";
+    this.#lastPeerSeenAt = 0;
+    this.#resumeUntil = 0;
+    this.#clearPendingAcceptTimer();
+    clearTimeout(this.#pendingNavigateTimer);
+    this.#pendingNavigate = null;
+    this.#pendingNavigateTimer = null;
+    this.#saveStorage();
+
+    if (!notify) {
+      return;
+    }
+
+    const key =
+      reason === "replaced"
+        ? "notice_replaced"
+        : reason === "expired"
+          ? "notice_pair_expired"
+          : reason === "duplicate"
+            ? "notice_duplicate"
+            : "notice_disconnected";
+
+    this.#setNotice(t(key));
+  }
+
+  #setNotice(text) {
+    if (!text) {
+      this.notice = null;
+      return;
+    }
+
+    this.notice = { text };
+    clearTimeout(this.#noticeTimer);
+    this.#noticeTimer = setTimeout(() => {
+      this.notice = null;
+    }, 6000);
+  }
+
+  #clearPendingAcceptTimer() {
+    clearTimeout(this.#pendingAcceptTimer);
+    this.#pendingAcceptTimer = null;
+  }
+
+  #isTopicUrl(url) {
+    try {
+      const parsed = new URL(url, window.location.href);
+      return (
+        parsed.origin === window.location.origin &&
+        parsed.pathname.includes("/t/")
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  #post(type, payload = {}) {
+    this.#channel?.postMessage({
+      v: PROTOCOL_VERSION,
+      type,
+      fromTabId: this.tabId,
+      fromTitle: document.title,
+      fromUrl: window.location.href,
+      visible: this.isVisible,
+      ...payload,
+    });
+  }
+
+  #readStorage() {
+    try {
+      return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  #saveStorage() {
+    try {
+      sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          tabId: this.tabId,
+          role: this.role,
+          pairId: this.pair?.pairId ?? null,
+          peerTabId: this.pair?.peerTabId ?? null,
+          peerTitle: this.pair?.peerTitle ?? "",
+          peerUrl: this.pair?.peerUrl ?? "",
+        })
+      );
+    } catch {
+      // Persistence is best-effort; pairing still works for this page load.
+    }
+  }
+}
+
+export default new SplitViewLinker();

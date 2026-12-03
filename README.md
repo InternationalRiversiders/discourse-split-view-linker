@@ -1,0 +1,148 @@
+# Split View Linker
+
+A Discourse theme component that pairs two visible tabs of the same Discourse
+site as **controller** and **controlled** panes, then forwards topic-list clicks
+from the controller to the controlled tab.
+
+It is designed for side-by-side tab layouts (Chrome's split view, two tiled
+windows, etc.), where both tabs stay open and visible.
+
+## Install
+
+1. Zip the `discourse-split-view-linker` directory (or add it to a theme
+   component repository).
+2. In Discourse, go to **Admin → Customize → Themes → Install** and upload the
+   zip (or install from the repository URL).
+3. Add the component to the active theme.
+4. Keep the `split_view_linker_enabled` theme setting enabled.
+
+The component is a theme component (`"component": true` in `about.json`), so it
+does not require a server-side plugin.
+
+## Use
+
+1. Open two tabs of the same Discourse site and make them visible side by side
+   (for example, drag one tab next to the other in Chrome to create a split
+   view).
+2. In the tab that should act as the controller, click the link icon in the
+   sidebar footer (`.sidebar-footer-actions`).
+3. In the panel, click **Start pairing**. The tab starts broadcasting a pairing
+   request once per second.
+4. Every other **visible** tab of the same site shows an overlay:
+   **Pair** / **Cancel pairing request**.
+5. Click **Pair** in the tab that should become the controlled pane. The
+   controller records the pair and starts forwarding topic clicks.
+
+After pairing:
+
+- Click a topic in the controller's topic list; the controlled tab opens it.
+- The controller stays on the list (the click is not applied to the controller
+  tab).
+- The controlled tab can be navigated independently; the controller shows its
+  current title in the panel.
+- If the controller is paired but the controlled tab is known offline, a topic
+  click is blocked with a notice instead of navigating the controller away from
+  the list. If the peer is online but does not acknowledge a forwarded click
+  within 600 ms, the controller falls back to normal navigation.
+
+## Behaviour details
+
+- Pairing is **manual and target-side confirmed**: the second click happens
+  inside the tab that will be controlled, so multiple visible pairs cannot be
+  confused.
+- Only tabs with `document.visibilityState === "visible"` render the overlay or
+  accept. A background tab shows the overlay when it becomes visible if the
+  offer is still being broadcast.
+- An offer is broadcast every **1 second** and expires **1.5 seconds** after the
+  last broadcast. Receiving `offer-end`, `offer-cancel`, or a `paired` result
+  closes the overlay.
+- If a tab already has a pairing and accepts another request, the overlay warns
+  that the existing pairing will be disconnected (with different wording for a
+  controller and a controlled pane). The old peer receives an `unpair` message.
+- Clicking **Cancel pairing request** in the overlay sends `offer-cancel` to the
+  initiating tab. The initiator stops broadcasting and shows
+  `The pairing request was cancelled by "…"`.
+- `Tab` id, role, pair id, and peer information are stored in `sessionStorage`,
+  so a reload reconnects the pair instead of losing it. A `resume` handshake is
+  exchanged after reload.
+- If a tab is duplicated, `sessionStorage` is copied too; a basic tab-id
+  collision check regenerates the duplicate's id and clears its copied pair.
+- The controller forwards clicks on `a.title` / `a.raw-topic-link` inside topic
+  lists. Plain left clicks are forwarded; Ctrl/Cmd/Shift/middle clicks keep the
+  browser's normal new-tab behaviour.
+- Only same-origin URLs containing a `/t/` path segment are forwarded.
+- A foreground tab that is paired but whose peer is offline shows a notice
+  instead of silently navigating itself away from the list.
+
+## Timing constants
+
+| Constant | Value |
+| --- | --- |
+| Offer broadcast interval | 1000 ms |
+| Offer validity after last broadcast | 1500 ms |
+| Offer maximum duration | 60 s |
+| Peer considered offline after no presence | 5 s |
+| Resume retry window after reload | 5 s |
+| Accept handshake timeout | 8 s |
+| Navigation acknowledgement timeout | 600 ms |
+
+## Browser support
+
+- Uses `BroadcastChannel` when available, with a `localStorage` + `storage`
+  event fallback.
+- `sessionStorage` is used for reload continuity.
+- The component only runs in a top-level browsing context. Iframes (for example
+  embed mode) are ignored.
+
+## Limitations
+
+- Same origin only: two different hosts cannot pair.
+- The theme component must be loaded in both tabs (both are Discourse pages of
+  the same site).
+- Pairing requests are same-origin browser messages; nothing is sent to the
+  server.
+- The controller's click forwarding is limited to topic-list links. Other
+  navigation (category links, notifications, etc.) stays in the tab where it was
+  clicked.
+- The component does not use a browser split-view API (there is no page-level
+  API for that); it treats the two tabs as ordinary tabs and coordinates them
+  with `BroadcastChannel`.
+- A controller whose controlled tab is closed remains "paired but offline"; use
+  **Disconnect** to clear it. It does not auto-disconnect on a reload (that is
+  intentional, so a refresh keeps the pair).
+
+## Manual test checklist
+
+1. Open two visible tabs; start pairing in tab A; tab B shows the overlay.
+2. Pair from tab B; both panels show the paired state.
+3. Click a topic in tab A's list; tab B navigates, tab A stays on the list.
+4. Refresh tab B; tab A briefly shows "not responding", then the pair resumes.
+5. Click **Cancel pairing request** from tab B during a new request; tab A shows
+   the "cancelled by" notice.
+6. Start pairing in tab A, switch tab B to the background before the overlay
+   appears; no overlay while hidden. Bring tab B back; the overlay appears on the
+   next 1-second broadcast.
+7. Pair A–B. Then start pairing in tab C and accept in tab B; tab B warns about
+   the existing pair; after accepting, A–B is disconnected and C–B is paired.
+8. Disconnect from either side; both clear.
+
+## Files
+
+```
+about.json
+settings.yml
+locales/en.yml
+locales/zh_CN.yml
+common/common.scss
+javascripts/discourse/api-initializers/split-view-linker.js
+javascripts/discourse/components/split-view-linker-button.gjs
+javascripts/discourse/components/split-view-linker-panel.gjs
+javascripts/discourse/components/split-view-linker-overlay.gjs
+javascripts/discourse/lib/split-view-linker.js
+```
+
+The button is registered into the `sidebar-footer-actions` plugin outlet, which
+is the `.sidebar-footer-actions` element in Discourse's sidebar footer. The
+panel and overlay are rendered from `above-site-header` (the application root)
+so they are not clipped by the sidebar's scroll container and are available on
+every client-side route, not only pages with a sidebar.

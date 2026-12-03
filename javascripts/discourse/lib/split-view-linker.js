@@ -147,11 +147,12 @@ class SplitViewLinker {
 
   get triggerTitle() {
     if (this.paired) {
-      if (!this.peerOnline) {
-        return t("button_title_offline", { title: this.peerTitle || "…" });
-      }
+      const role = this.role === "master" ? "master" : "controlled";
+      const key = this.peerOnline
+        ? `button_title_${role}`
+        : `button_title_${role}_offline`;
 
-      return t("button_title_paired", { title: this.peerTitle || "…" });
+      return t(key, { title: this.peerTitle || "…" });
     }
 
     if (this.mode === "offering") {

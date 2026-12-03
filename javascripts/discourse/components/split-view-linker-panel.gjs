@@ -42,6 +42,15 @@ export default class SplitViewLinkerPanel extends Component {
     );
   }
 
+  get hiddenText() {
+    const key =
+      this.state.role === "master"
+        ? "status_master_hidden"
+        : "status_controlled_hidden";
+
+    return i18n(themePrefix(`split_view_linker.${key}`));
+  }
+
   get showStatus() {
     return this.state.mode !== "idle";
   }
@@ -211,7 +220,7 @@ export default class SplitViewLinkerPanel extends Component {
 
       {{#if this.showHidden}}
         <p class="split-view-linker__status-note">
-          {{i18n (themePrefix "split_view_linker.status_hidden")}}
+          {{this.hiddenText}}
         </p>
       {{/if}}
 

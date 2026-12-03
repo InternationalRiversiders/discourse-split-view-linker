@@ -100,9 +100,19 @@ export default class SplitViewLinkerFloating extends Component {
       return;
     }
 
-    // Flush with the lower-left corner of the main outlet. Any inset puts the
-    // trigger on top of the content that already lives there.
-    const left = Math.max(0, rect.left);
+    // `#main-outlet` sits inside the padded `.wrap` grid, so its `rect.left`
+    // includes the wrapper padding (and the sidebar gap). Subtract both to sit
+    // in the gutter at the left edge of the main layout instead of on top of
+    // the content. Without a sidebar this resolves to the page/edge of the
+    // centred wrapper.
+    const wrapper = outlet.parentElement;
+    const wrapperStyle = wrapper ? getComputedStyle(wrapper) : null;
+    const wrapperInset = wrapperStyle
+      ? (parseFloat(wrapperStyle.paddingLeft) || 0) +
+        (parseFloat(wrapperStyle.columnGap) || 0)
+      : 0;
+
+    const left = Math.max(0, rect.left - wrapperInset);
     const bottom = Math.max(0, window.innerHeight - rect.bottom);
 
     element.style.setProperty("--split-view-linker-left", `${left}px`);

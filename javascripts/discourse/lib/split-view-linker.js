@@ -19,7 +19,6 @@ const RESUME_RETRY_FOR = 5000;
 const ACCEPT_TIMEOUT = 3_000;
 const NAVIGATE_ACK_TIMEOUT = 300;
 const DISCOVERY_TIMEOUT = 100;
-const AUTO_PAIR_FALLBACK = 500;
 
 function randomId() {
   if (globalThis.crypto?.randomUUID) {
@@ -244,10 +243,7 @@ class SplitViewLinker {
     this.#tickTimer = setInterval(() => this.#tick(), TICK_INTERVAL);
     this.#expiryTimer = setInterval(() => this.#checkExpiry(), EXPIRY_INTERVAL);
 
-    this.#post("hello", {
-      instanceId: this.#instanceId,
-      startedAt: this.#startedAt,
-    });
+    this.#postStartupDiscovery();
 
     if (this.mode === "paired") {
       this.#postResume();
@@ -384,12 +380,12 @@ class SplitViewLinker {
       requestId: randomId(),
       startedAt: Date.now(),
       autoTabId: null,
-      autoUntil: 0,
     };
     this.incomingOffer = null;
     this.pendingAccept = false;
     this.#setNotice(null);
     this.#startDiscovery();
+    this.#sendOffer();
   };
 
   cancelOffer = () => {
@@ -478,10 +474,13 @@ class SplitViewLinker {
       return;
     }
 
-    if (data.type === "hello" && data.fromTabId === this.tabId) {
-      if (data.instanceId && data.instanceId !== this.#instanceId) {
-        this.#handleHelloConflict(data);
-      }
+    if (data.type === "discover") {
+      this.#handleDiscover(data);
+      return;
+    }
+
+    if (data.type === "discover-ack") {
+      this.#handleDiscoverAck(data);
       return;
     }
 
@@ -540,17 +539,34 @@ class SplitViewLinker {
       case "suspend":
         this.#handleSuspend(data);
         break;
-      case "discover":
-        this.#post("discover-ack", {
-          targetTabId: data.fromTabId,
-          discoveryId: data.discoveryId,
-          available: this.isVisible && this.mode === "idle" && !this.pair,
-        });
-        break;
-      case "discover-ack":
-        this.#handleDiscoverAck(data);
-        break;
     }
+  }
+
+  #postStartupDiscovery() {
+    this.#post("discover", {
+      discoveryId: randomId(),
+      startup: true,
+      instanceId: this.#instanceId,
+      startedAt: this.#startedAt,
+    });
+  }
+
+  #handleDiscover(data) {
+    if (
+      data.fromTabId === this.tabId &&
+      data.instanceId &&
+      data.instanceId !== this.#instanceId
+    ) {
+      this.#handleTabIdCollision(data);
+    }
+
+    this.#post("discover-ack", {
+      targetTabId: data.fromTabId,
+      discoveryId: data.discoveryId,
+      available: this.isVisible && this.mode === "idle" && !this.pair,
+      instanceId: this.#instanceId,
+      startedAt: this.#startedAt,
+    });
   }
 
   #startDiscovery() {
@@ -560,7 +576,11 @@ class SplitViewLinker {
       timer: null,
     };
     this.#discovery = discovery;
-    this.#post("discover", { discoveryId: discovery.id });
+    this.#post("discover", {
+      discoveryId: discovery.id,
+      instanceId: this.#instanceId,
+      startedAt: this.#startedAt,
+    });
     discovery.timer = setTimeout(
       () => this.#finishDiscovery(),
       DISCOVERY_TIMEOUT
@@ -568,6 +588,15 @@ class SplitViewLinker {
   }
 
   #handleDiscoverAck(data) {
+    if (
+      data.fromTabId === this.tabId &&
+      data.instanceId &&
+      data.instanceId !== this.#instanceId
+    ) {
+      this.#handleTabIdCollision(data);
+      return;
+    }
+
     const discovery = this.#discovery;
 
     if (
@@ -602,26 +631,10 @@ class SplitViewLinker {
     const replies = [...discovery.replies];
 
     if (replies.length === 1) {
-      const requestId = this.offer.requestId;
       this.offer.autoTabId = replies[0];
-      this.offer.autoUntil = Date.now() + AUTO_PAIR_FALLBACK;
-
-      setTimeout(() => {
-        if (
-          this.mode !== "offering" ||
-          !this.offer ||
-          this.offer.requestId !== requestId ||
-          !this.offer.autoTabId
-        ) {
-          return;
-        }
-
-        this.offer.autoTabId = null;
-        this.#sendOffer();
-      }, AUTO_PAIR_FALLBACK);
+      this.#sendOffer();
+      this.offer.autoTabId = null;
     }
-
-    this.#sendOffer();
   }
 
   #handleOffer(data) {
@@ -722,6 +735,7 @@ class SplitViewLinker {
     const pairId = randomId();
 
     this.offer = null;
+    this.#clearDiscovery();
     this.mode = "paired";
     this.role = "master";
     this.pair = {
@@ -766,6 +780,7 @@ class SplitViewLinker {
       this.#post("unpair", { pairId: oldPair.pairId, reason: "replaced" });
     }
 
+    this.#clearDiscovery();
     this.mode = "paired";
     this.role = "controlled";
     this.pair = {
@@ -1046,7 +1061,7 @@ class SplitViewLinker {
     }
   }
 
-  #handleHelloConflict(data) {
+  #handleTabIdCollision(data) {
     const theirStartedAt = data.startedAt || 0;
     const newer =
       this.#startedAt > theirStartedAt ||
@@ -1074,10 +1089,7 @@ class SplitViewLinker {
   #regenerateTabId() {
     this.#regeneratedTabId = true;
     this.tabId = randomId();
-    this.#post("hello", {
-      instanceId: this.#instanceId,
-      startedAt: this.#startedAt,
-    });
+    this.#postStartupDiscovery();
 
     if (this.pair || this.mode !== "idle") {
       this.#clearPairLocal("duplicate", true);
@@ -1126,12 +1138,8 @@ class SplitViewLinker {
   }
 
   #sendOffer() {
-    if (this.mode !== "offering" || !this.offer || this.#discovery) {
+    if (this.mode !== "offering" || !this.offer) {
       return;
-    }
-
-    if (this.offer.autoTabId && Date.now() > this.offer.autoUntil) {
-      this.offer.autoTabId = null;
     }
 
     const payload = {

@@ -81,14 +81,14 @@ After pairing:
   bottom-left of `#main-outlet` while that tab's sidebar is collapsed; expanding
   the sidebar hides the floating copy, and the sidebar-footer button is used
   instead. Both buttons open the same panel.
-- When pairing starts, the initiating tab broadcasts `discover` and waits
-  **100 ms**. Idle, unpaired, visible tabs reply with a targeted `discover-ack`;
-  exactly one reply means that tab is paired automatically with a targeted
-  offer. If it does not accept within **500 ms**, the initiator falls back to the
-  normal broadcast offer and overlay.
-- Unpaired tabs do not broadcast periodically: they send `hello` once at startup
-  (for duplicate-tab detection) and answer `discover`. Only paired tabs send
-  periodic `presence`.
+- When pairing starts, the initiating tab broadcasts `discover` and the normal
+  `offer` at the same time. Idle, unpaired, visible tabs reply with a targeted
+  `discover-ack` within **100 ms**; exactly one available reply means that tab
+  also gets a targeted auto offer, so it pairs without a manual confirmation.
+  Overlays (if they appeared in the meantime) close when the pairing succeeds.
+- Unpaired tabs do not broadcast periodically: they broadcast a startup
+  `discover` (for duplicate-tab detection) and answer `discover`. Only paired
+  tabs send periodic `presence`.
 - Only tabs with `document.visibilityState === "visible"` render the overlay or
   accept. A background tab shows the overlay when it becomes visible if the
   offer is still being broadcast.
@@ -130,8 +130,7 @@ After pairing:
 | Peer considered offline after no presence | 3 s |
 | Resume retry window after reload | 5 s |
 | Accept handshake timeout | 3 s |
-| Discovery window before the offer | 100 ms |
-| Auto-pair fallback to broadcast offer | 500 ms |
+| Discovery reply window | 100 ms |
 | Navigation acknowledgement timeout | 300 ms |
 
 ## Browser support
@@ -164,8 +163,8 @@ After pairing:
 
 ## Manual test checklist
 
-1. Open two visible tabs; start pairing in tab A. Tab B is paired
-   automatically without an overlay; both panels close and both triggers turn
+1. Open two visible tabs; start pairing in tab A. Tab B may briefly show the
+   overlay, then pairs automatically; both panels close and both triggers turn
    green.
 2. Open a third visible tab, disconnect, then start pairing in A again; the
    other visible tabs show the overlay. Pair from one of them and confirm only

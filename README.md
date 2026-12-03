@@ -28,8 +28,8 @@ does not require a server-side plugin.
 1. Open two tabs of the same Discourse site and make them visible side by side
    (for example, drag one tab next to the other in Chrome to create a split
    view).
-2. In the tab that should act as the controller, click the link icon in the
-   sidebar footer (`.sidebar-footer-actions`).
+2. In the tab that should act as the controller, click the `tower-cell` icon in
+   the sidebar footer (`.sidebar-footer-actions`).
 3. In the panel, click **Start pairing**. The tab starts broadcasting a pairing
    request once per second.
 4. Every other **visible** tab of the same site shows an overlay:
@@ -44,6 +44,8 @@ After pairing:
   tab).
 - The controlled tab can be navigated independently; the controller shows its
   current title in the panel.
+- The controlled tab collapses its sidebar and shows a floating copy of the
+  trigger at the bottom-left of `#main-outlet`.
 - If the controller is paired but the controlled tab is known offline, a topic
   click is blocked with a notice instead of navigating the controller away from
   the list. If the peer is online but does not acknowledge a forwarded click
@@ -51,9 +53,20 @@ After pairing:
 
 ## Behaviour details
 
+- The trigger uses the `tower-cell` glyph by default. A paired controller keeps
+  `tower-cell`; a paired controlled pane switches to `rss`. Both turn green
+  while the pair is active. The component ships both glyphs in its own sprite
+  (`assets/split-view-linker.svg`), because they are not part of Discourse's
+  default icon subset.
 - Pairing is **manual and target-side confirmed**: the second click happens
   inside the tab that will be controlled, so multiple visible pairs cannot be
   confused.
+- When a controlled pane completes a pairing, it collapses its own sidebar for
+  that tab (the user's stored sidebar preference is not changed; the
+  `sidebar-hidden` key is never written), so a reload or a new tab still shows
+  the sidebar. It then shows a floating copy of the trigger at the bottom-left
+  of `#main-outlet`. Both the sidebar-footer button and the floating button open
+  the same panel.
 - Only tabs with `document.visibilityState === "visible"` render the overlay or
   accept. A background tab shows the overlay when it becomes visible if the
   offer is still being broadcast.
@@ -129,6 +142,13 @@ After pairing:
 7. Pair A–B. Then start pairing in tab C and accept in tab B; tab B warns about
    the existing pair; after accepting, A–B is disconnected and C–B is paired.
 8. Disconnect from either side; both clear.
+9. Pair A (controller) with B (controlled). In B, the sidebar collapses and a
+   green `rss` button appears at the bottom-left of the main outlet; the
+   controller keeps a green `tower-cell`. Clicking the floating button in B
+   opens the panel.
+10. Disconnect B; the floating button disappears. Re-open B's sidebar from the
+    header and confirm the footer trigger is back (green `rss` while paired, or
+    `tower-cell` when idle).
 
 ## Files
 
@@ -138,8 +158,10 @@ settings.yml
 locales/en.yml
 locales/zh_CN.yml
 common/common.scss
+assets/split-view-linker.svg
 javascripts/discourse/api-initializers/split-view-linker.js
 javascripts/discourse/components/split-view-linker-button.gjs
+javascripts/discourse/components/split-view-linker-floating.gjs
 javascripts/discourse/components/split-view-linker-panel.gjs
 javascripts/discourse/components/split-view-linker-overlay.gjs
 javascripts/discourse/lib/split-view-linker.js

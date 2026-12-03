@@ -7,6 +7,9 @@ const CHANNEL_NAME = "discourse-split-view-linker";
 const STORAGE_KEY = "discourse-split-view-linker";
 const PROTOCOL_VERSION = 1;
 
+const ICON_MASTER = "split-view-linker-tower-cell";
+const ICON_CONTROLLED = "split-view-linker-rss";
+
 const OFFER_TTL = 1500;
 const OFFER_MAX_DURATION = 60_000;
 const TICK_INTERVAL = 1000;
@@ -95,6 +98,7 @@ class SplitViewLinker {
   @tracked notice = null;
   @tracked pendingAccept = false;
   @tracked offer = null;
+  @tracked pageVersion = 0;
   @tracked isVisible =
     typeof document !== "undefined" && document.visibilityState === "visible";
 
@@ -112,6 +116,38 @@ class SplitViewLinker {
   #lastPeerSeenAt = 0;
   #resumeUntil = 0;
   #regeneratedTabId = false;
+  #container = null;
+  #sidebarAnimateTimer = null;
+
+  get paired() {
+    return this.mode === "paired" && Boolean(this.pair);
+  }
+
+  get iconName() {
+    return this.paired && this.role === "controlled"
+      ? ICON_CONTROLLED
+      : ICON_MASTER;
+  }
+
+  get showFloatingTrigger() {
+    return this.paired && this.role === "controlled";
+  }
+
+  get triggerTitle() {
+    if (this.paired) {
+      return t("button_title_paired", { title: this.peerTitle || "…" });
+    }
+
+    if (this.mode === "offering") {
+      return t("button_title_offering");
+    }
+
+    return t("button_title");
+  }
+
+  attachContainer(container) {
+    this.#container = container;
+  }
 
   start() {
     if (this.started) {
@@ -182,6 +218,7 @@ class SplitViewLinker {
 
   // Called by the api initializer after each client-side route change.
   onPageChange() {
+    this.pageVersion++;
     this.panelOpen = false;
 
     if (this.mode !== "paired") {
@@ -552,6 +589,38 @@ class SplitViewLinker {
     });
     this.#postPresence();
     this.#setNotice(t("notice_paired"));
+    this.#collapseApplicationSidebar();
+  }
+
+  #collapseApplicationSidebar() {
+    try {
+      const controller = this.#container?.lookup?.("controller:application");
+
+      if (!controller?.sidebarEnabled || !controller.showSidebar) {
+        return;
+      }
+
+      document.body.classList.add("sidebar-animate");
+      clearTimeout(this.#sidebarAnimateTimer);
+      this.#sidebarAnimateTimer = setTimeout(() => {
+        document.body.classList.remove("sidebar-animate");
+        this.#sidebarAnimateTimer = null;
+      }, 250);
+
+      // `showSidebar` is per-tab UI state; the user's persisted preference is
+      // only written by `toggleSidebar()` (as `sidebar-hidden` in the
+      // key-value store). Never call that here, and write the tracked field
+      // directly so a theme override of the public setter cannot persist the
+      // auto-collapse either. A reload or a new tab therefore keeps the
+      // sidebar exactly as the user left it.
+      if ("_showSidebar" in controller) {
+        controller._showSidebar = false;
+      } else {
+        controller.set("showSidebar", false);
+      }
+    } catch {
+      // Collapsing the sidebar is a convenience; pairing works without it.
+    }
   }
 
   #handlePairedAck(data) {

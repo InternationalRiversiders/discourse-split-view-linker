@@ -1,6 +1,7 @@
 import { apiInitializer } from "discourse/lib/api";
 import { settings } from "virtual:theme";
 import SplitViewLinkerButton from "../components/split-view-linker-button";
+import SplitViewLinkerFloating from "../components/split-view-linker-floating";
 import SplitViewLinkerOverlay from "../components/split-view-linker-overlay";
 import splitViewLinker from "../lib/split-view-linker";
 
@@ -17,6 +18,7 @@ export default apiInitializer((api) => {
     return;
   }
 
+  splitViewLinker.attachContainer(api.container);
   splitViewLinker.start();
 
   if (!splitViewLinker.started) {
@@ -25,6 +27,7 @@ export default apiInitializer((api) => {
 
   api.renderInOutlet("sidebar-footer-actions", SplitViewLinkerButton);
   api.renderInOutlet("above-site-header", SplitViewLinkerOverlay);
+  api.renderInOutlet("above-site-header", SplitViewLinkerFloating);
 
   api.onPageChange(() => splitViewLinker.onPageChange());
 

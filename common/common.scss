@@ -51,6 +51,12 @@ body.split-view-linker--overlay-open {
     height: 0;
   }
 
+  // While the sidebar is expanded its footer button is available, so the
+  // floating copy is hidden.
+  body.has-sidebar-page &__floating {
+    display: none;
+  }
+
   // Same box as `.sidebar-footer-actions-button` so the floating trigger
   // matches the sidebar one.
   &__floating-trigger.btn {

@@ -117,6 +117,7 @@ class SplitViewLinker {
   #regeneratedTabId = false;
   #container = null;
   #sidebarAnimateTimer = null;
+  #pendingSidebarHide = false;
 
   get paired() {
     return this.mode === "paired" && Boolean(this.pair);
@@ -229,12 +230,27 @@ class SplitViewLinker {
 
     if (this.mode === "paired") {
       this.#postResume();
+
+      // A controlled pane always comes back with its sidebar collapsed, even
+      // when the user had expanded it before reloading. This is still
+      // tab-local state and never touches the persisted preference.
+      if (this.role === "controlled") {
+        this.#pendingSidebarHide = true;
+        this.#collapseApplicationSidebar();
+      }
     }
   }
 
   // Called by the api initializer after each client-side route change.
   onPageChange() {
     this.panelOpen = false;
+
+    // The controller may not be fully initialised when `start()` runs; retry
+    // once on the first rendered route.
+    if (this.#pendingSidebarHide) {
+      this.#pendingSidebarHide = false;
+      this.#collapseApplicationSidebar();
+    }
 
     if (this.mode !== "paired") {
       return;

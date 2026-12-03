@@ -71,8 +71,14 @@ body.split-view-linker--overlay-open {
       color: var(--split-view-linker-trigger-color, var(--success));
     }
 
-    &:hover,
-    &:focus {
+    // Do not keep a background after the panel closes and returns focus here.
+    // Keep this before `:hover` so hovering a focused button still highlights.
+    &:focus,
+    &:focus-visible {
+      background: transparent;
+    }
+
+    &:hover {
       background: var(--d-hover);
 
       .d-icon {
@@ -84,13 +90,6 @@ body.split-view-linker--overlay-open {
       outline: 2px solid var(--tertiary);
       outline-offset: 2px;
     }
-  }
-
-  body.has-sidebar-page &__floating-trigger.btn {
-    left: calc(
-      0px - var(--d-wrap-padding-x, 0.67em) -
-        var(--main-outlet-padding-x, 0em) - var(--d-main-content-gap, 0px)
-    );
   }
 
   &__floating-trigger--offline {

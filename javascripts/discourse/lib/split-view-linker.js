@@ -1399,8 +1399,10 @@ class SplitViewLinker {
         return false;
       }
 
-      const target = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-      return this.forwardRegexes.some((pattern) => pattern.test(target));
+      // Query and hash are still forwarded; only the pathname is matched.
+      return this.forwardRegexes.some((pattern) =>
+        pattern.test(parsed.pathname)
+      );
     } catch {
       return false;
     }

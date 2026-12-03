@@ -114,7 +114,12 @@ export default class SplitViewLinkerPanel extends Component {
 
   @action
   close() {
-    this.args.anchor?.querySelector("button")?.focus();
+    const anchor = this.args.anchor;
+    const focusTarget = anchor?.matches?.("button")
+      ? anchor
+      : anchor?.querySelector("button");
+
+    focusTarget?.focus();
     this.args.onClose();
   }
 

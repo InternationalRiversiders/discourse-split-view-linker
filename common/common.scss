@@ -40,17 +40,31 @@ body.split-view-linker--overlay-open {
     animation: split-view-linker-pulse 1.2s ease-in-out infinite;
   }
 
+  // Rendered inside `#main-outlet`, so sticky positioning pins it to the
+  // bottom of the viewport while the content is taller. The negative margin
+  // puts it in the gutter left of the content: the wrapper padding alone, or
+  // the wrapper padding plus the sidebar gap when the sidebar is open.
   &__floating {
-    position: fixed;
-    bottom: var(--split-view-linker-bottom, 0);
-    left: var(--split-view-linker-left, 0);
+    position: sticky;
+    bottom: 0;
     z-index: 1800;
-    display: inline-flex;
+    display: block;
+    height: 0;
+    margin-left: calc(-1 * var(--d-wrap-padding-x, 0px));
+  }
+
+  body.has-sidebar-page &__floating {
+    margin-left: calc(
+      -1 * (var(--d-wrap-padding-x, 0px) + var(--d-main-content-gap, 0px))
+    );
   }
 
   // Same box as `.sidebar-footer-actions-button` so the floating trigger
   // matches the sidebar one.
   &__floating-trigger.btn {
+    position: absolute;
+    bottom: 0;
+    left: 0;
     padding: 0.25em 0.4em;
     color: var(--primary);
     background: transparent;

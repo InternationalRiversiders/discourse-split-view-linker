@@ -182,4 +182,8 @@ The button is registered into the `sidebar-footer-actions` plugin outlet, which
 is the `.sidebar-footer-actions` element in Discourse's sidebar footer. The
 panel and overlay are rendered from `above-site-header` (the application root)
 so they are not clipped by the sidebar's scroll container and are available on
-every client-side route, not only pages with a sidebar.
+every client-side route, not only pages with a sidebar. The floating trigger is
+rendered from `main-outlet-bottom` and positioned with CSS (`position: sticky`
+plus a negative margin into the layout gutter), so no JavaScript measures the
+layout; on routes that hide the bottom of the main outlet (for example the
+full-page chat) it is not rendered.

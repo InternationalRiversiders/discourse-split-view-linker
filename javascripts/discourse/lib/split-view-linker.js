@@ -98,7 +98,6 @@ class SplitViewLinker {
   @tracked notice = null;
   @tracked pendingAccept = false;
   @tracked offer = null;
-  @tracked pageVersion = 0;
   @tracked isVisible =
     typeof document !== "undefined" && document.visibilityState === "visible";
 
@@ -235,7 +234,6 @@ class SplitViewLinker {
 
   // Called by the api initializer after each client-side route change.
   onPageChange() {
-    this.pageVersion++;
     this.panelOpen = false;
 
     if (this.mode !== "paired") {

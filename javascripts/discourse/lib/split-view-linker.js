@@ -15,6 +15,7 @@ const OFFER_MAX_DURATION = 60_000;
 const TICK_INTERVAL = 1000;
 const EXPIRY_INTERVAL = 200;
 const PEER_OFFLINE_AFTER = 3_000;
+const RESUME_GAP = 5_000;
 const PAIR_EXPIRE_AFTER = 60_000;
 const IDENTIFY_FLASH_DURATION = 1_000;
 const RESUME_RETRY_FOR = 5000;
@@ -120,6 +121,9 @@ class SplitViewLinker {
   #pendingNavigate = null;
   #pendingNavigateTimer = null;
   #lastPeerSeenAt = 0;
+  #lastTickAt = 0;
+  #peerVisibilityKnown = false;
+  #peerSuspended = false;
   #resumeUntil = 0;
   #regeneratedTabId = false;
   #container = null;
@@ -786,6 +790,8 @@ class SplitViewLinker {
     this.peerUrl = data.fromUrl || "";
     this.peerOnline = true;
     this.peerVisible = data.visible !== false;
+    this.#peerVisibilityKnown = true;
+    this.#peerSuspended = false;
     this.incomingOffer = null;
     this.pendingAccept = false;
     this.#lastPeerSeenAt = Date.now();
@@ -831,6 +837,8 @@ class SplitViewLinker {
     this.peerUrl = data.masterUrl || "";
     this.peerOnline = true;
     this.peerVisible = true;
+    this.#peerVisibilityKnown = true;
+    this.#peerSuspended = false;
     this.incomingOffer = null;
     this.pendingAccept = false;
     this.#clearPendingAcceptTimer();
@@ -939,6 +947,8 @@ class SplitViewLinker {
 
     this.peerOnline = true;
     this.peerVisible = data.visible !== false;
+    this.#peerVisibilityKnown = true;
+    this.#peerSuspended = false;
     this.#lastPeerSeenAt = Date.now();
 
     if (data.fromTitle && data.fromTitle !== this.peerTitle) {
@@ -969,6 +979,7 @@ class SplitViewLinker {
     }
 
     this.peerOnline = true;
+    this.#peerSuspended = false;
     this.#lastPeerSeenAt = Date.now();
 
     if (data.fromTitle) {
@@ -1002,6 +1013,8 @@ class SplitViewLinker {
 
     this.peerOnline = true;
     this.peerVisible = data.visible !== false;
+    this.#peerVisibilityKnown = true;
+    this.#peerSuspended = false;
     this.#lastPeerSeenAt = Date.now();
 
     if (data.fromTitle) {
@@ -1088,6 +1101,8 @@ class SplitViewLinker {
 
     if (data.fromTabId === this.pair.peerTabId) {
       this.peerOnline = false;
+      this.#peerSuspended = true;
+      this.#lastPeerSeenAt = Date.now();
 
       if (this.#pendingNavigate) {
         this.#offlineClickUrl = this.#pendingNavigate.url;
@@ -1154,8 +1169,31 @@ class SplitViewLinker {
     }
   }
 
+  // A peer that reported itself as background is alive, not offline.
+  #isPeerKnownBackground() {
+    return (
+      this.#peerVisibilityKnown &&
+      !this.peerVisible &&
+      !this.#peerSuspended
+    );
+  }
+
+  // Hidden tabs have throttled timers, so they cannot judge the 60s deadline.
+  #isExpiryPaused() {
+    return !this.isVisible || this.#isPeerKnownBackground();
+  }
+
   #tick() {
     const now = Date.now();
+    const sinceLastTick = this.#lastTickAt ? now - this.#lastTickAt : 0;
+    this.#lastTickAt = now;
+
+    // Timers frozen by the browser or by system sleep skip ticks. Treat the
+    // first tick back as a resume instead of immediately expiring the pair.
+    if (this.mode === "paired" && sinceLastTick > RESUME_GAP) {
+      this.#lastPeerSeenAt = now;
+      this.disconnectCountdown = null;
+    }
 
     if (this.peerOnline) {
       this.#offlineClickUrl = null;
@@ -1170,7 +1208,10 @@ class SplitViewLinker {
     }
 
     if (this.mode === "paired" && this.pair) {
+      const expiryPaused = this.#isExpiryPaused();
+
       if (
+        !expiryPaused &&
         this.#lastPeerSeenAt &&
         now - this.#lastPeerSeenAt > PAIR_EXPIRE_AFTER
       ) {
@@ -1183,13 +1224,18 @@ class SplitViewLinker {
       }
 
       if (
+        !this.#isPeerKnownBackground() &&
         this.#lastPeerSeenAt &&
         now - this.#lastPeerSeenAt > PEER_OFFLINE_AFTER
       ) {
         this.peerOnline = false;
       }
 
-      if (this.peerOnline || !this.#lastPeerSeenAt) {
+      if (
+        expiryPaused ||
+        this.peerOnline ||
+        !this.#lastPeerSeenAt
+      ) {
         this.disconnectCountdown = null;
       } else {
         this.disconnectCountdown = Math.max(
@@ -1318,11 +1364,19 @@ class SplitViewLinker {
   }
 
   #onVisibilityChange() {
-    this.isVisible = document.visibilityState === "visible";
+    const visible = document.visibilityState === "visible";
+    this.isVisible = visible;
 
-    if (this.mode === "paired") {
-      this.#postPresence();
+    if (this.mode !== "paired") {
+      return;
     }
+
+    if (visible) {
+      this.#lastPeerSeenAt = Date.now();
+      this.disconnectCountdown = null;
+    }
+
+    this.#postPresence();
   }
 
   #onPageHide() {
@@ -1355,6 +1409,8 @@ class SplitViewLinker {
     this.peerTitle = "";
     this.peerUrl = "";
     this.#lastPeerSeenAt = 0;
+    this.#peerVisibilityKnown = false;
+    this.#peerSuspended = false;
     this.#resumeUntil = 0;
     this.#clearPendingAcceptTimer();
     clearTimeout(this.#pendingNavigateTimer);

@@ -155,7 +155,13 @@ class SplitViewLinker {
   }
 
   get showFloatingTrigger() {
-    return this.mode !== "idle";
+    // Do not show a floating trigger while an initial pairing request is
+    // pending; it looks like a successful pairing. Re-pairing keeps it because
+    // the old pair still exists and the panel may be anchored to it.
+    return (
+      this.mode === "paired" ||
+      (this.mode === "offering" && Boolean(this.pair))
+    );
   }
 
   get triggerTitle() {

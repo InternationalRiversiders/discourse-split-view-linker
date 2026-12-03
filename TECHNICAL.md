@@ -22,6 +22,7 @@ javascripts/discourse/lib/split-view-linker.js
 - 侧边栏按钮渲染在 `sidebar-footer-actions`。
 - 面板、toast、配对遮罩渲染在 `above-site-header`。
 - 悬浮按钮通过 `in-element` 挂到 `document.body`，用 `position: fixed` 固定在浏览器窗口左下角；侧边栏展开时隐藏。
+- 悬浮按钮只在已配对或主控重新配对时显示；普通开始配对（还没有 `pair`）不显示，避免看起来像配对成功。
   - `in-element` 必须传 `insertBefore=null` 才是追加，否则会替换 `body` 内容（曾导致配对后白屏）。
   - Discourse 的 Ember 根节点是 `#main`，portal 按钮拿不到 Ember 的事件委托，因此用原生 `click` 监听。
 - 核心状态和协议都在 `lib/split-view-linker.js` 的单例中。
@@ -187,3 +188,4 @@ javascripts/discourse/lib/split-view-linker.js
 18. A–B 配对后，在 A 面板点击「重新配对」，选择 C 接受；A–C 配对，B 收到替换提示并断开。再次点击后在 A 取消请求，A–B 应保持原配对。
 19. 触摸屏点击「配对」：配对成功后遮罩关闭，不应再触发页面下方原本位置上的链接或按钮。
 20. 移动端布局下打开侧边栏和面板，点击面板里的文字或按钮；侧边栏和面板都应保持，不应一起消失。点击面板外只关闭面板，侧边栏保持。
+21. 移动端空闲状态点击「开始配对」；等待确认期间左下角不应出现绿色悬浮图标，配对成功后才出现。

@@ -2,6 +2,7 @@ en:
   split_view_linker:
     button_title: "Split view linking"
     button_title_paired: "Linked with \"%{title}\""
+    button_title_offline: "The linked pane \"%{title}\" is offline"
     button_title_offering: "Waiting for another pane to pair"
     panel_title: "Split view linking"
     description: "Pair this tab with another visible tab of this site. One tab becomes the controller and the other becomes the controlled pane. Once paired, topic clicks in the controller are sent to the controlled tab."
@@ -9,7 +10,8 @@ en:
     status_offering: "Waiting for another visible tab to confirm…"
     status_master: "Paired. This tab is the controller; the controlled pane is \"%{title}\"."
     status_controlled: "Paired. This tab is the controlled pane; the controller is \"%{title}\"."
-    status_offline: "The other tab is not responding. It may be reloading or closed."
+    status_master_offline: "Paired. This tab is the controller, but the controlled pane \"%{title}\" is not responding (it may be reloading or closed)."
+    status_controlled_offline: "Paired. This tab is the controlled pane, but the controller \"%{title}\" is not responding (it may be reloading or closed)."
     status_hidden: "The other tab is not visible right now."
     start: "Start pairing"
     cancel_request: "Cancel pairing request"

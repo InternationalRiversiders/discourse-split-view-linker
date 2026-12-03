@@ -26,6 +26,14 @@ export default class SplitViewLinkerFloating extends Component {
     return this.state.triggerTitle;
   }
 
+  get triggerClass() {
+    return [
+      "btn-flat",
+      "split-view-linker__floating-trigger",
+      `split-view-linker__floating-trigger--${this.state.linkState}`,
+    ].join(" ");
+  }
+
   @action
   position(element) {
     this.element = element;
@@ -109,7 +117,7 @@ export default class SplitViewLinkerFloating extends Component {
         {{willDestroy this.cleanup}}
       >
         <DButton
-          class="btn-flat split-view-linker__floating-trigger"
+          class={{this.triggerClass}}
           @icon={{this.state.iconName}}
           @translatedTitle={{this.title}}
           @ariaLabel={{themePrefix "split_view_linker.button_title"}}

@@ -38,10 +38,6 @@ export default class SplitViewLinkerPanel extends Component {
     return this.state.mode === "paired";
   }
 
-  get showOffline() {
-    return this.state.mode === "paired" && !this.state.peerOnline;
-  }
-
   get showHidden() {
     return (
       this.state.mode === "paired" &&
@@ -64,8 +60,10 @@ export default class SplitViewLinkerPanel extends Component {
     }
 
     if (this.state.mode === "paired") {
-      const key =
-        this.state.role === "master" ? "status_master" : "status_controlled";
+      const role = this.state.role === "master" ? "master" : "controlled";
+      const key = this.state.peerOnline
+        ? `status_${role}`
+        : `status_${role}_offline`;
 
       return i18n(themePrefix(`split_view_linker.${key}`), {
         title: this.state.peerTitle || "…",
@@ -201,12 +199,6 @@ export default class SplitViewLinkerPanel extends Component {
         <span class="split-view-linker__dot" aria-hidden="true"></span>
         <span>{{this.statusText}}</span>
       </div>
-
-      {{#if this.showOffline}}
-        <p class="split-view-linker__status-note">
-          {{i18n (themePrefix "split_view_linker.status_offline")}}
-        </p>
-      {{/if}}
 
       {{#if this.showHidden}}
         <p class="split-view-linker__status-note">

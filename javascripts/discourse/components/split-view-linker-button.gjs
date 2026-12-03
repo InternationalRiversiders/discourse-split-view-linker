@@ -21,7 +21,7 @@ export default class SplitViewLinkerButton extends Component {
       "btn-flat",
       "sidebar-footer-actions-button",
       "split-view-linker__trigger",
-      `split-view-linker__trigger--${this.state.mode}`,
+      `split-view-linker__trigger--${this.state.linkState}`,
     ].join(" ");
   }
 

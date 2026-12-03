@@ -123,6 +123,19 @@ class SplitViewLinker {
     return this.mode === "paired" && Boolean(this.pair);
   }
 
+  // Real-time link state, used by the trigger appearance and the panel.
+  get linkState() {
+    if (this.mode === "offering") {
+      return "offering";
+    }
+
+    if (!this.paired) {
+      return "idle";
+    }
+
+    return this.peerOnline ? "linked" : "offline";
+  }
+
   get iconName() {
     return this.paired && this.role === "controlled"
       ? ICON_CONTROLLED
@@ -135,6 +148,10 @@ class SplitViewLinker {
 
   get triggerTitle() {
     if (this.paired) {
+      if (!this.peerOnline) {
+        return t("button_title_offline", { title: this.peerTitle || "…" });
+      }
+
       return t("button_title_paired", { title: this.peerTitle || "…" });
     }
 

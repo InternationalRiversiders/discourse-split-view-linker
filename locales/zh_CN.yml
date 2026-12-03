@@ -2,6 +2,7 @@ zh_CN:
   split_view_linker:
     button_title: "分栏联动"
     button_title_paired: "已与「%{title}」联动"
+    button_title_offline: "联动的「%{title}」已离线"
     button_title_offering: "正在等待其他页面配对"
     panel_title: "分栏联动"
     description: "把当前标签页与本网站的另一个可见标签页配对。一个标签页作为主控端，另一个作为被控端；配对后，在主控页点击话题会发送到被控页打开。"
@@ -9,7 +10,8 @@ zh_CN:
     status_offering: "正在等待其他可见页面确认…"
     status_master: "已配对。当前页面是主控端，被控端为「%{title}」。"
     status_controlled: "已配对。当前页面是被控端，主控端为「%{title}」。"
-    status_offline: "对方页面暂时没有响应，可能正在刷新或已经关闭。"
+    status_master_offline: "已配对。当前页面是主控端，但被控端「%{title}」没有响应（可能正在刷新或已关闭）。"
+    status_controlled_offline: "已配对。当前页面是被控端，但主控端「%{title}」没有响应（可能正在刷新或已关闭）。"
     status_hidden: "对方标签页当前不在前台。"
     start: "开始配对"
     cancel_request: "取消配对请求"

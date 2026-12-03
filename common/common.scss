@@ -21,9 +21,14 @@ body.split-view-linker--overlay-open {
   // The sidebar footer colours the icon through these variables with a more
   // specific selector, so override the variables on the button instead of
   // fighting the cascade with another `color` rule.
-  &__trigger--paired {
+  &__trigger--linked {
     --d-sidebar-link-icon-color: var(--success);
     --d-sidebar-highlight-color: var(--success);
+  }
+
+  &__trigger--offline {
+    --d-sidebar-link-icon-color: var(--danger);
+    --d-sidebar-highlight-color: var(--danger);
   }
 
   &__trigger--offering {
@@ -55,7 +60,7 @@ body.split-view-linker--overlay-open {
     .d-icon {
       margin: 0;
       font-size: var(--font-down-1);
-      color: var(--success);
+      color: var(--split-view-linker-trigger-color, var(--success));
     }
 
     &:hover,
@@ -63,7 +68,7 @@ body.split-view-linker--overlay-open {
       background: var(--d-hover);
 
       .d-icon {
-        color: var(--success);
+        color: var(--split-view-linker-trigger-color, var(--success));
       }
     }
 
@@ -71,6 +76,10 @@ body.split-view-linker--overlay-open {
       outline: 2px solid var(--tertiary);
       outline-offset: 2px;
     }
+  }
+
+  &__floating-trigger--offline {
+    --split-view-linker-trigger-color: var(--danger);
   }
 
   &__backdrop {

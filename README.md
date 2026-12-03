@@ -54,10 +54,12 @@ After pairing:
 ## Behaviour details
 
 - The trigger uses the `tower-cell` glyph by default. A paired controller keeps
-  `tower-cell`; a paired controlled pane switches to `rss`. Both turn green
-  while the pair is active. The component ships both glyphs in its own sprite
-  (`assets/split-view-linker.svg`), because they are not part of Discourse's
-  default icon subset.
+  `tower-cell`; a paired controlled pane switches to `rss`. Both are green while
+  the peer is online and turn red as soon as the peer is known to be offline
+  (for example when the other tab is closed), so the icon always shows the
+  current link state rather than just "paired". The component ships both glyphs
+  in its own sprite (`assets/split-view-linker.svg`), because they are not part
+  of Discourse's default icon subset.
 - Pairing is **manual and target-side confirmed**: the second click happens
   inside the tab that will be controlled, so multiple visible pairs cannot be
   confused.
@@ -124,9 +126,10 @@ After pairing:
 - The component does not use a browser split-view API (there is no page-level
   API for that); it treats the two tabs as ordinary tabs and coordinates them
   with `BroadcastChannel`.
-- A controller whose controlled tab is closed remains "paired but offline"; use
-  **Disconnect** to clear it. It does not auto-disconnect on a reload (that is
-  intentional, so a refresh keeps the pair).
+- A controller whose controlled tab is closed remains "paired but offline"; the
+  trigger and the panel turn red, and **Disconnect** clears the pair. It does not
+  auto-disconnect on a reload (that is intentional, so a refresh keeps the
+  pair).
 
 ## Manual test checklist
 
@@ -149,6 +152,10 @@ After pairing:
 10. Disconnect B; the floating button disappears. Re-open B's sidebar from the
     header and confirm the footer trigger is back (green `rss` while paired, or
     `tower-cell` when idle).
+11. Pair A (controller) with B (controlled), then close B. A's trigger turns red
+    and A's panel says the controlled pane is not responding; the icon returns
+    to green after B is reopened and the pair resumes. Closing A instead turns
+    B's floating trigger red.
 
 ## Files
 

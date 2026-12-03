@@ -21,7 +21,7 @@ javascripts/discourse/lib/split-view-linker.js
 
 - 侧边栏按钮渲染在 `sidebar-footer-actions`。
 - 面板、toast、配对遮罩渲染在 `above-site-header`。
-- 主内容区左下角的悬浮按钮渲染在 `main-outlet-bottom`，用 CSS sticky 定位。
+- 悬浮按钮通过 `in-element` 挂到 `document.body`，用 `position: fixed` 固定在浏览器窗口左下角；侧边栏展开时隐藏。
 - 核心状态和协议都在 `lib/split-view-linker.js` 的单例中。
 
 ## 传输
@@ -148,7 +148,6 @@ javascripts/discourse/lib/split-view-linker.js
 - 链接匹配是全局的，匹配到 header/sidebar 里的链接也会转发。
 - 依赖 1s 心跳；后台标签页的定时器可能被浏览器节流。
 - 侧边栏自动收起不会在断开后自动恢复，需要用 header 的侧栏按钮打开。
-- 悬浮按钮依赖 `main-outlet-bottom` outlet；隐藏主内容底部的页面（如全屏聊天）不显示。
 - 设置是 compact list，单个正则不能使用 `|`。
 
 ## 手工测试清单
@@ -162,7 +161,7 @@ javascripts/discourse/lib/split-view-linker.js
 7. 三个可见标签页时，隐藏一个目标再发起配对；隐藏期间无遮罩，恢复可见后出现。
 8. A–B 配对后，从 C 向 B 发起并接受；B 提示替换，A–B 断开，C–B 配对。
 9. 任一端断开，两端清空。
-10. A 主控、B 被控：B 侧边栏收起，左下角出现 `rss` 悬浮按钮；A 保持侧边栏，只有 footer 的 `tower-cell`。
+10. A 主控、B 被控：B 侧边栏收起，窗口左下角出现 `rss` 悬浮按钮；A 保持侧边栏，只有 footer 的 `tower-cell`。
 11. 手动收起 A 的侧边栏：A 出现 `tower-cell` 悬浮按钮；展开后消失。
 12. 刷新 B：侧边栏再次自动收起，配对恢复，`rss` 悬浮按钮回来。
 13. 断开 B：两个悬浮按钮消失；B 的侧边栏保持收起，直到从 header 重新打开。

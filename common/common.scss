@@ -40,15 +40,14 @@ body.split-view-linker--overlay-open {
     animation: split-view-linker-pulse 1.2s ease-in-out infinite;
   }
 
-  // Rendered inside `#main-outlet`, so sticky positioning pins it to the
-  // bottom of the viewport while the content is taller. The button itself is
-  // shifted left by the padding/gap that separate it from the layout edge.
+  // Portalled to `document.body`, so it is fixed to the viewport rather than
+  // to any Discourse layout container.
   &__floating {
-    position: sticky;
+    position: fixed;
     bottom: 0;
+    left: 0;
     z-index: 1800;
-    display: block;
-    height: 0;
+    display: inline-flex;
   }
 
   // While the sidebar is expanded its footer button is available, so the
@@ -60,13 +59,6 @@ body.split-view-linker--overlay-open {
   // Same box as `.sidebar-footer-actions-button` so the floating trigger
   // matches the sidebar one.
   &__floating-trigger.btn {
-    position: absolute;
-    bottom: 0;
-    left: -0.67em;
-    left: calc(
-      0px - var(--d-wrap-padding-x, 0.67em) -
-        var(--main-outlet-padding-x, 0em)
-    );
     padding: 0.25em 0.4em;
     color: var(--primary);
     background: transparent;

@@ -22,7 +22,7 @@ export default apiInitializer((api) => {
 
   api.renderInOutlet("sidebar-footer-actions", SplitViewLinkerButton);
   api.renderInOutlet("above-site-header", SplitViewLinkerOverlay);
-  api.renderInOutlet("main-outlet-bottom", SplitViewLinkerFloating);
+  api.renderInOutlet("above-site-header", SplitViewLinkerFloating);
 
   api.onPageChange(() => splitViewLinker.onPageChange());
 

@@ -6,11 +6,14 @@ import DButton from "discourse/ui-kit/d-button";
 import { themePrefix } from "virtual:theme";
 import splitViewLinker from "../lib/split-view-linker";
 
-// Rendered from the `main-outlet-bottom` outlet, so CSS can anchor it to the
-// main outlet. `position: sticky` keeps it at the lower-left corner of the
-// content while scrolling; no JS layout measurement is involved.
+// Portalled to `document.body` so the trigger is not affected by any
+// Discourse layout container; CSS pins it to the bottom-left of the viewport.
 export default class SplitViewLinkerFloating extends Component {
   element = null;
+
+  get bodyElement() {
+    return document.body;
+  }
 
   get state() {
     return splitViewLinker;
@@ -34,8 +37,7 @@ export default class SplitViewLinkerFloating extends Component {
 
   @action
   capture(element) {
-    // Anchor the panel to the button, not the zero-height sticky wrapper, so
-    // the panel opens above the trigger instead of on top of it.
+    // Anchor the panel to the button so the panel opens above the trigger.
     this.element = element.querySelector("button") ?? element;
   }
 
@@ -60,21 +62,23 @@ export default class SplitViewLinkerFloating extends Component {
 
   <template>
     {{#if this.show}}
-      <div
-        class="split-view-linker__floating"
-        {{didInsert this.capture}}
-        {{willDestroy this.cleanup}}
-      >
-        <DButton
-          class={{this.triggerClass}}
-          @icon={{this.state.iconName}}
-          @translatedTitle={{this.title}}
-          @ariaLabel={{themePrefix "split_view_linker.title"}}
-          @action={{this.togglePanel}}
-          aria-haspopup="dialog"
-          aria-expanded={{this.state.panelOpen}}
-        />
-      </div>
+      {{#in-element this.bodyElement}}
+        <div
+          class="split-view-linker__floating"
+          {{didInsert this.capture}}
+          {{willDestroy this.cleanup}}
+        >
+          <DButton
+            class={{this.triggerClass}}
+            @icon={{this.state.iconName}}
+            @translatedTitle={{this.title}}
+            @ariaLabel={{themePrefix "split_view_linker.title"}}
+            @action={{this.togglePanel}}
+            aria-haspopup="dialog"
+            aria-expanded={{this.state.panelOpen}}
+          />
+        </div>
+      {{/in-element}}
     {{/if}}
   </template>
 }

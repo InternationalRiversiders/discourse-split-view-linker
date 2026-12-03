@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { i18n } from "discourse-i18n";
 import DiscourseURL from "discourse/lib/url";
-import { themePrefix } from "virtual:theme";
+import { settings, themePrefix } from "virtual:theme";
 
 const CHANNEL_NAME = "discourse-split-view-linker";
 const STORAGE_KEY = "discourse-split-view-linker";
@@ -117,6 +117,7 @@ class SplitViewLinker {
   #regeneratedTabId = false;
   #container = null;
   #sidebarAnimateTimer = null;
+  #forwardRegexCache = null;
 
   get paired() {
     return this.mode === "paired" && Boolean(this.pair);
@@ -158,6 +159,27 @@ class SplitViewLinker {
     }
 
     return t("title");
+  }
+
+  get forwardRegexes() {
+    if (!this.#forwardRegexCache) {
+      const raw = settings.split_view_linker_forward_url_regexes ?? "/t/";
+      const items = Array.isArray(raw) ? raw : String(raw).split("|");
+
+      this.#forwardRegexCache = items
+        .map((item) => String(item).trim())
+        .filter(Boolean)
+        .map((pattern) => {
+          try {
+            return new RegExp(pattern);
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+    }
+
+    return this.#forwardRegexCache;
   }
 
   attachContainer(container) {
@@ -213,6 +235,7 @@ class SplitViewLinker {
     document.addEventListener("visibilitychange", () =>
       this.#onVisibilityChange()
     );
+    document.addEventListener("click", this.#onDocumentClick, true);
 
     this.#tickTimer = setInterval(() => this.#tick(), TICK_INTERVAL);
     this.#expiryTimer = setInterval(() => this.#checkExpiry(), EXPIRY_INTERVAL);
@@ -254,11 +277,19 @@ class SplitViewLinker {
     }
   }
 
-  // Behavior transformer for topic list clicks. Stops the default navigation
-  // when this tab is the controller of a live pair.
-  handleTopicListClick = ({ event, topic }, next) => {
+  closePanel = () => {
+    this.panelOpen = false;
+  };
+
+  // Capture clicks on any same-origin link whose URL matches the configured
+  // patterns, so forwarding is not limited to topic-list links.
+  #onDocumentClick = (event) => {
     if (!event || event.defaultPrevented) {
-      return next();
+      return;
+    }
+
+    if (this.mode !== "paired" || this.role !== "master") {
+      return;
     }
 
     if (
@@ -268,40 +299,62 @@ class SplitViewLinker {
       event.altKey ||
       (event.button !== undefined && event.button !== 0)
     ) {
-      return next();
+      return;
     }
 
     if (!(event.target instanceof Element)) {
-      return next();
+      return;
     }
 
-    const link = event.target.closest("a.title, a.raw-topic-link");
-    if (!link) {
-      return next();
+    const link = event.target.closest("a[href]");
+    if (!link || link.closest(".split-view-linker")) {
+      return;
     }
 
-    const url = topic?.url || link.href;
-    if (!this.#isTopicUrl(url)) {
-      return next();
+    if (link.target && link.target !== "_self") {
+      return;
     }
 
-    if (this.mode !== "paired" || this.role !== "master") {
-      return next();
+    if (
+      link.hasAttribute("download") ||
+      link.dataset.method ||
+      link.dataset.remote
+    ) {
+      return;
+    }
+
+    let url;
+    try {
+      url = new URL(link.href, window.location.href);
+    } catch {
+      return;
+    }
+
+    if (url.origin !== window.location.origin) {
+      return;
+    }
+
+    // In-page anchors and same-route links keep their normal behaviour.
+    if (
+      url.pathname === window.location.pathname &&
+      url.search === window.location.search
+    ) {
+      return;
+    }
+
+    if (!this.#isForwardableUrl(url.href)) {
+      return;
     }
 
     event.preventDefault();
+    event.stopImmediatePropagation();
 
     if (!this.peerOnline) {
       this.#setNotice(t("notice_peer_unavailable"));
-      return false;
+      return;
     }
 
-    this.#navigatePeer(url);
-    return false;
-  };
-
-  closePanel = () => {
-    this.panelOpen = false;
+    this.#navigatePeer(url.href);
   };
 
   startOffer = () => {
@@ -798,7 +851,7 @@ class SplitViewLinker {
       !this.pair ||
       data.pairId !== this.pair.pairId ||
       data.fromTabId !== this.pair.peerTabId ||
-      !this.#isTopicUrl(data.url)
+      !this.#isForwardableUrl(data.url)
     ) {
       return;
     }
@@ -1093,13 +1146,16 @@ class SplitViewLinker {
     this.#pendingAcceptTimer = null;
   }
 
-  #isTopicUrl(url) {
+  #isForwardableUrl(url) {
     try {
       const parsed = new URL(url, window.location.href);
-      return (
-        parsed.origin === window.location.origin &&
-        parsed.pathname.includes("/t/")
-      );
+
+      if (parsed.origin !== window.location.origin) {
+        return false;
+      }
+
+      const target = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      return this.forwardRegexes.some((pattern) => pattern.test(target));
     } catch {
       return false;
     }

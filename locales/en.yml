@@ -8,7 +8,7 @@ en:
     controlled_offline: "Controlled by \"%{title}\", but the controller is not responding (it may be reloading or closed)"
     controlling_peer_hidden: "The controlled pane is not visible right now."
     controlled_peer_hidden: "The controller is not visible right now."
-    description: "Pair this tab with another tab. Once paired, clicking a topic link in this tab opens it directly in the controlled pane."
+    description: "Pair this tab with another tab. Once paired, clicking a configured link in this tab opens it directly in the controlled pane."
     start: "Start pairing"
     cancel_request: "Cancel pairing request"
     disconnect: "Disconnect"
@@ -24,11 +24,14 @@ en:
     notice_peer_unavailable: "The controlled pane is not responding. Check the pairing and try again."
     overlay_title: "Split view pairing request"
     overlay_description: "\"%{title}\" wants to pair with this tab and make it the controlled pane."
-    overlay_warning_paired_master: "Accepting will disconnect the pane you currently control (\"%{title}\") and make this tab the new controlled pane."
+    overlay_warning_paired_master: "Accepting will disconnect the pane this tab currently controls (\"%{title}\") and make this tab the new controlled pane."
     overlay_warning_paired_controlled: "Accepting will disconnect the current pairing with the controller \"%{title}\"."
     overlay_warning_offering: "Accepting will cancel the pairing request you already started."
     overlay_pending: "Pairing…"
     overlay_hint: "\"Cancel pairing request\" tells the other tab to stop waiting for this pairing."
     accept: "Pair"
   theme_metadata:
-    description: "Pair two tabs of this site as controller and controlled panes, and forward topic clicks between them."
+    description: "Pair two tabs of this site as controller and controlled panes, and forward clicks on the configured links between them."
+    settings:
+      split_view_linker_forward_url_regexes:
+        description: "Regular expressions matched against the URL path (including query and hash) to decide which links are forwarded. Each list item is one regex; the default `/t/` matches topic URLs. Add separate items instead of using `|` inside a single regex."

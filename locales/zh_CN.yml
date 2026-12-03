@@ -8,7 +8,7 @@ zh_CN:
     controlled_offline: "正被「%{title}」控制，但主控端没有响应（可能正在刷新或已关闭）"
     controlling_peer_hidden: "被控端当前不可见。"
     controlled_peer_hidden: "主控端当前不可见。"
-    description: "把当前标签页与另一个标签页配对。配对后，在本页面点击话题链接会直接在被控页打开。"
+    description: "把当前标签页与另一个标签页配对。配对后，在本页面点击指定链接会直接在被控页打开。"
     start: "开始配对"
     cancel_request: "取消配对请求"
     disconnect: "断开配对"
@@ -24,11 +24,14 @@ zh_CN:
     notice_peer_unavailable: "被控端没有响应，请检查配对状态后重试。"
     overlay_title: "分栏联动请求"
     overlay_description: "「%{title}」希望与当前页面配对，并把当前页面设为被控端。"
-    overlay_warning_paired_master: "接受后将断开你当前主控的「%{title}」，并把当前页面设为新的被控端。"
+    overlay_warning_paired_master: "接受后将断开本页面当前主控的「%{title}」，并把当前页面设为新的被控端。"
     overlay_warning_paired_controlled: "接受后将断开与主控端「%{title}」的配对。"
     overlay_warning_offering: "接受后将取消你当前发起的配对请求。"
     overlay_pending: "正在配对…"
     overlay_hint: "「取消配对请求」会让发起配对的页面停止等待。"
     accept: "配对"
   theme_metadata:
-    description: "把两个标签页配对为主控端与被控端，并在两者之间转发话题点击。"
+    description: "把两个标签页配对为主控端与被控端，并在两者之间转发指定链接的点击。"
+    settings:
+      split_view_linker_forward_url_regexes:
+        description: "用于决定哪些链接会被转发的正则表达式，匹配 URL 路径（含查询和锚点）。列表每一项是一个正则；默认 `/t/` 匹配话题链接。如需“或”关系请添加多个列表项，不要在单个正则里使用 `|`。"

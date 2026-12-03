@@ -26,7 +26,4 @@ export default apiInitializer((api) => {
 
   api.onPageChange(() => splitViewLinker.onPageChange());
 
-  api.registerBehaviorTransformer("topic-list-item-click", ({ context, next }) =>
-    splitViewLinker.handleTopicListClick(context, next)
-  );
 });

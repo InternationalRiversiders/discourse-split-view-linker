@@ -1,8 +1,9 @@
 # Split View Linker
 
 A Discourse theme component that pairs two visible tabs of the same Discourse
-site as **controller** and **controlled** panes, then forwards topic-list clicks
-from the controller to the controlled tab.
+site as **controller** and **controlled** panes, then forwards clicks on
+matching links from the controller to the controlled tab. Which links match is
+controlled by a list of regular expressions; the default matches topic URLs.
 
 It is designed for side-by-side tab layouts (Chrome's split view, two tiled
 windows, etc.), where both tabs stay open and visible.
@@ -19,9 +20,12 @@ cycle).
    zip (or install from the repository URL).
 3. Add the component to the active theme.
 
-The component is a theme component (`"component": true` in `about.json`) and has
-no settings of its own; it is enabled/disabled with the theme's normal toggle.
-It does not require a server-side plugin.
+The component is a theme component (`"component": true` in `about.json`). It has
+one setting, `split_view_linker_forward_url_regexes`: a list of regular
+expressions matched against the URL path (including query and hash). The default
+`/t/` matches topic URLs. Each list item is one regex; use multiple items instead
+of `|` alternation inside one. Enabling and disabling is handled by the theme's
+normal toggle. It does not require a server-side plugin.
 
 ## Use
 
@@ -35,23 +39,24 @@ It does not require a server-side plugin.
 4. Every other **visible** tab of the same site shows an overlay:
    **Pair** / **Cancel pairing request**.
 5. Click **Pair** in the tab that should become the controlled pane. The
-   controller records the pair and starts forwarding topic clicks.
+   controller records the pair and starts forwarding matching link clicks.
 
 After pairing:
 
-- Click a topic in the controller's topic list; the controlled tab opens it.
-- The controller stays on the list (the click is not applied to the controller
-  tab).
+- Click a link matching the configured patterns (topic links by default) in the
+  controller; the controlled tab opens it.
+- The controller stays on its current page (the click is not applied to the
+  controller tab).
 - The controlled tab can be navigated independently; the controller shows its
   current title in the panel.
 - The controlled tab collapses its sidebar and shows a floating copy of the
   trigger at the bottom-left of `#main-outlet`. The controller keeps its
   sidebar, so its trigger stays in the sidebar footer; it gets a floating copy
   too if its sidebar is collapsed.
-- If the controller is paired but the controlled tab is known offline, a topic
-  click is blocked with a notice instead of navigating the controller away from
-  the list. If the peer is online but does not acknowledge a forwarded click
-  within 600 ms, the controller falls back to normal navigation.
+- If the controller is paired but the controlled tab is known offline, a matching
+  link click is blocked with a notice instead of navigating the controller away.
+  If the peer is online but does not acknowledge a forwarded click within 600 ms,
+  the controller falls back to normal navigation.
 
 ## Behaviour details
 
@@ -91,10 +96,14 @@ After pairing:
   exchanged after reload.
 - If a tab is duplicated, `sessionStorage` is copied too; a basic tab-id
   collision check regenerates the duplicate's id and clears its copied pair.
-- The controller forwards clicks on `a.title` / `a.raw-topic-link` inside topic
-  lists. Plain left clicks are forwarded; Ctrl/Cmd/Shift/middle clicks keep the
-  browser's normal new-tab behaviour.
-- Only same-origin URLs containing a `/t/` path segment are forwarded.
+- The controller intercepts same-origin link clicks whose URL path (with query
+  and hash) matches one of the regexes in
+  `split_view_linker_forward_url_regexes`. The default `/t/` matches topic URLs.
+  Plain left clicks are forwarded; Ctrl/Cmd/Shift/middle clicks, links with a
+  `target` other than `_self`, `download` links, `data-method` links, and
+  same-route or in-page links keep their normal behaviour.
+- The controlled pane validates the forwarded URL against the same regex list
+  before routing it, so a crafted message cannot navigate it elsewhere.
 - A foreground tab that is paired but whose peer is offline shows a notice
   instead of silently navigating itself away from the list.
 
@@ -125,9 +134,11 @@ After pairing:
   the same site).
 - Pairing requests are same-origin browser messages; nothing is sent to the
   server.
-- The controller's click forwarding is limited to topic-list links. Other
-  navigation (category links, notifications, etc.) stays in the tab where it was
-  clicked.
+- Forwarding applies to same-origin links whose URL matches the configured
+  regexes; any other navigation stays in the tab where it was clicked. Matching
+  is global, so a matching link in the header or sidebar is forwarded too.
+- Because the compact list setting is stored pipe-separated, use multiple list
+  items instead of `|` alternation inside a single regex.
 - The component does not use a browser split-view API (there is no page-level
   API for that); it treats the two tabs as ordinary tabs and coordinates them
   with `BroadcastChannel`.
@@ -166,11 +177,15 @@ After pairing:
     controlled pane is not responding; the icon returns to green after B is
     reopened and the pair resumes. Closing A instead turns B's floating trigger
     red.
+14. Add `^/c/` to `split_view_linker_forward_url_regexes`, reload both tabs and
+    pair again; clicking a category link in A opens it in B. Remove `^/c/` and
+    confirm category links stay in A again.
 
 ## Files
 
 ```
 about.json
+settings.yml
 locales/en.yml
 locales/zh_CN.yml
 common/common.scss

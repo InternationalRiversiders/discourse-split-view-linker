@@ -8,7 +8,7 @@ zh_CN:
     controlled_offline: "正被「%{title}」控制，但主控端没有响应（可能正在刷新或已关闭）"
     controlling_peer_hidden: "被控端当前不可见"
     controlled_peer_hidden: "主控端当前不可见"
-    description: "把当前标签页与另一个标签页配对；配对后，在本页面点击指定链接会直接在被控页打开"
+    description: "把当前标签页与另一个标签页配对。配对后，在本页面点击指定链接会直接在被控页打开"
     start: "开始配对"
     cancel_request: "取消配对请求"
     disconnect: "断开配对"
@@ -34,4 +34,4 @@ zh_CN:
     description: "把两个标签页配对为主控端与被控端，并在两者之间转发指定链接的点击"
     settings:
       split_view_linker_forward_url_regexes:
-        description: "用于决定哪些链接会被转发的正则表达式，匹配 URL 路径（pathname）；查询和锚点会随转发保留，但不参与匹配。列表每一项是一个正则；默认 `^/t/` 匹配话题链接；如果站点安装在子目录，请在正则里加上该前缀（例如 `^/forum/t/`）。如需“或”关系请添加多个列表项，不要在单个正则里使用 `|`"
+        description: "用于决定哪些链接会被转发的正则表达式，匹配 URL 路径。列表每一项是一个正则。如需“或”关系请添加多个列表项，不要在单个正则里使用 | 符号"

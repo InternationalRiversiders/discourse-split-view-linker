@@ -8,7 +8,7 @@ en:
     controlled_offline: "Controlled by \"%{title}\", but the controller is not responding (it may be reloading or closed)"
     controlling_peer_hidden: "The controlled pane is not visible right now"
     controlled_peer_hidden: "The controller is not visible right now"
-    description: "Pair this tab with another tab; once paired, clicking a configured link in this tab opens it directly in the controlled pane"
+    description: "Pair this tab with another tab. Once paired, clicking a configured link in this tab opens it directly in the controlled pane"
     start: "Start pairing"
     cancel_request: "Cancel pairing request"
     disconnect: "Disconnect"
@@ -34,4 +34,4 @@ en:
     description: "Pair two tabs of this site as controller and controlled panes, and forward clicks on the configured links between them"
     settings:
       split_view_linker_forward_url_regexes:
-        description: "Regular expressions matched against the URL pathname to decide which links are forwarded. Query strings and hashes are forwarded but not matched. Each list item is one regex; the default `^/t/` matches topic URLs. On a subfolder install, prefix the base path (for example `^/forum/t/`). Add separate items instead of using `|` inside a single regex"
+        description: "Regular expressions matched against the URL path to decide which links are forwarded. Each list item is one regex. For alternation, add multiple list items instead of using the | character inside one"

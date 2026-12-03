@@ -89,10 +89,10 @@ javascripts/discourse/lib/split-view-linker.js
 
 ### 匹配
 
-- 设置项 `split_view_linker_forward_url_regexes` 是 `list`（compact）类型，每项一个正则。
+- 设置项 `split_view_linker_forward_url_regexes` 是 `list`（`simple`）类型，后台每项单独一行。
 - 正则只匹配 `URL.pathname`，不匹配查询字符串和锚点；转发时仍发送完整 `href`。
 - 默认 `^/t/`；子目录部署使用 `^/forum/t/` 之类的前缀。
-- compact list 底层用 `|` 分隔，因此单个正则里不要使用 `|`，需要或关系时添加多个列表项。
+- 后台按行编辑，但底层仍用 `|` 拼接；单个正则里不要使用 `|`，需要或关系时添加多个列表项。
 
 ### 点击拦截
 
@@ -151,7 +151,7 @@ javascripts/discourse/lib/split-view-linker.js
 - 链接匹配是全局的，匹配到 header/sidebar 里的链接也会转发。
 - 依赖 1s 心跳；后台标签页的定时器可能被浏览器节流。
 - 侧边栏自动收起不会在断开后自动恢复，需要用 header 的侧栏按钮打开。
-- 设置是 compact list，单个正则不能使用 `|`。
+- 设置使用 simple list 逐行编辑，底层仍用 `|` 分隔，单个正则不能使用 `|`。
 
 ## 手工测试清单
 

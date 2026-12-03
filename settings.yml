@@ -1,4 +1,4 @@
 split_view_linker_forward_url_regexes:
   type: list
-  list_type: compact
+  list_type: simple
   default: "^/t/"

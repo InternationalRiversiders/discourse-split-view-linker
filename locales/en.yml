@@ -29,7 +29,6 @@ en:
     overlay_warning_paired_controlled: "Accepting will disconnect the current pairing with the controller \"%{title}\""
     overlay_warning_offering: "Accepting will cancel the pairing request you already started"
     overlay_pending: "Pairing…"
-    overlay_hint: "\"Cancel pairing request\" tells the other tab to stop waiting for this pairing"
     accept: "Pair"
   theme_metadata:
     description: "Pair two tabs of this site as controller and controlled panes, and forward clicks on the configured links between them"

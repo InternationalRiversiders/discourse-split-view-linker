@@ -29,7 +29,6 @@ zh_CN:
     overlay_warning_paired_controlled: "接受后将断开与主控端「%{title}」的配对"
     overlay_warning_offering: "接受后将取消你当前发起的配对请求"
     overlay_pending: "正在配对…"
-    overlay_hint: "「取消配对请求」会让发起配对的页面停止等待"
     accept: "配对"
   theme_metadata:
     description: "把两个标签页配对为主控端与被控端，并在两者之间转发指定链接的点击"

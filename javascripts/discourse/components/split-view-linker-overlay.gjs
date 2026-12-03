@@ -112,6 +112,12 @@ export default class SplitViewLinkerOverlay extends Component {
       />
     {{/if}}
 
+    {{#if this.state.identityFlash}}
+      <div class="split-view-linker__identity" aria-hidden="true">
+        {{dIcon this.state.iconName}}
+      </div>
+    {{/if}}
+
     {{#if this.toast}}
       <div
         class="split-view-linker__toast"
@@ -177,9 +183,6 @@ export default class SplitViewLinkerOverlay extends Component {
             />
           </div>
 
-          <p class="split-view-linker__hint">
-            {{i18n (themePrefix "split_view_linker.overlay_hint")}}
-          </p>
         </div>
       </div>
     {{/if}}

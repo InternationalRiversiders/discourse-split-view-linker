@@ -16,6 +16,7 @@ const TICK_INTERVAL = 1000;
 const EXPIRY_INTERVAL = 200;
 const PEER_OFFLINE_AFTER = 3_000;
 const PAIR_EXPIRE_AFTER = 60_000;
+const IDENTIFY_FLASH_DURATION = 1_000;
 const RESUME_RETRY_FOR = 5000;
 const ACCEPT_TIMEOUT = 3_000;
 const NAVIGATE_ACK_TIMEOUT = 300;
@@ -101,6 +102,7 @@ class SplitViewLinker {
   @tracked notice = null;
   @tracked pendingAccept = false;
   @tracked offer = null;
+  @tracked identityFlash = false;
   @tracked isVisible =
     typeof document !== "undefined" && document.visibilityState === "visible";
 
@@ -112,6 +114,7 @@ class SplitViewLinker {
   #tickTimer = null;
   #expiryTimer = null;
   #noticeTimer = null;
+  #identityFlashTimer = null;
   #pendingAcceptTimer = null;
   #pendingNavigate = null;
   #pendingNavigateTimer = null;
@@ -469,6 +472,18 @@ class SplitViewLinker {
     this.#clearPairLocal("disconnected", true);
   };
 
+  // Asked from the panel's status line: make the peer flash its own role icon.
+  flashPeerIdentity = () => {
+    if (this.mode !== "paired" || !this.pair || !this.peerOnline) {
+      return;
+    }
+
+    this.#post("identify", {
+      targetTabId: this.pair.peerTabId,
+      pairId: this.pair.pairId,
+    });
+  };
+
   #onMessage(event) {
     const data = event?.data;
 
@@ -540,6 +555,9 @@ class SplitViewLinker {
         break;
       case "suspend":
         this.#handleSuspend(data);
+        break;
+      case "identify":
+        this.#handleIdentify(data);
         break;
     }
   }
@@ -1080,6 +1098,24 @@ class SplitViewLinker {
     }
   }
 
+  #handleIdentify(data) {
+    if (
+      data.targetTabId !== this.tabId ||
+      !this.pair ||
+      data.pairId !== this.pair.pairId ||
+      data.fromTabId !== this.pair.peerTabId
+    ) {
+      return;
+    }
+
+    this.identityFlash = true;
+    clearTimeout(this.#identityFlashTimer);
+    this.#identityFlashTimer = setTimeout(() => {
+      this.identityFlash = false;
+      this.#identityFlashTimer = null;
+    }, IDENTIFY_FLASH_DURATION);
+  }
+
   #handleTabIdCollision(data) {
     const theirStartedAt = data.startedAt || 0;
     const newer =
@@ -1313,6 +1349,9 @@ class SplitViewLinker {
     this.#pendingNavigate = null;
     this.#pendingNavigateTimer = null;
     this.#offlineClickUrl = null;
+    this.identityFlash = false;
+    clearTimeout(this.#identityFlashTimer);
+    this.#identityFlashTimer = null;
     this.#clearDiscovery();
     this.#saveStorage();
 

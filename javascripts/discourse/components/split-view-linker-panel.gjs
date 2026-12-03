@@ -124,6 +124,15 @@ export default class SplitViewLinkerPanel extends Component {
   }
 
   @action
+  flashPeerIdentity() {
+    if (this.statusTone !== "linked") {
+      return;
+    }
+
+    this.state.flashPeerIdentity();
+  }
+
+  @action
   close() {
     const anchor = this.args.anchor;
     const focusTarget = anchor?.matches?.("button")
@@ -210,6 +219,7 @@ export default class SplitViewLinkerPanel extends Component {
         <div
           class="split-view-linker__status split-view-linker__status--{{this.statusTone}}"
           role="status"
+          {{on "click" this.flashPeerIdentity}}
         >
           <span>{{this.statusText}}</span>
         </div>

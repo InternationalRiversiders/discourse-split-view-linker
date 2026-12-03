@@ -185,6 +185,7 @@ body.split-view-linker--overlay-open {
 
   &__status--linked {
     background: var(--success-low);
+    cursor: pointer;
   }
 
   &__status--waiting {
@@ -193,6 +194,23 @@ body.split-view-linker--overlay-open {
 
   &__status--offline {
     background: var(--danger-low);
+  }
+
+  &__identity {
+    position: fixed;
+    inset: 0;
+    z-index: 2200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: rgb(0 0 0 / 0.5);
+
+    .d-icon {
+      width: 96px;
+      height: 96px;
+      color: var(--success);
+    }
   }
 
   &__status-note {
@@ -221,13 +239,6 @@ body.split-view-linker--overlay-open {
   &__action.btn {
     flex: 1 1 120px;
     justify-content: center;
-  }
-
-  &__hint {
-    margin: var(--space-3) 0 0;
-    font-size: var(--font-down-2);
-    line-height: 1.4;
-    color: var(--primary-medium);
   }
 
   &__overlay {

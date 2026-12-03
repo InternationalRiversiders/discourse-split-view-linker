@@ -122,6 +122,10 @@ After pairing:
   received for **3 seconds**, the peer is marked offline and the trigger turns
   red. If no heartbeat is received for **60 seconds**, the pairing is cancelled
   automatically and a notice is shown.
+- Clicking the green linked status line in the panel sends a targeted
+  `identify` message; the peer shows its own role icon (`tower-cell` for the
+  controller, `rss` for the controlled pane) on a full-screen mask for one
+  second. The line gets a pointer cursor; no explanatory text is shown.
 - A foreground tab that is paired but whose peer is offline shows the
   no-response notice instead of navigating itself. A second click on the same
   link cancels the pairing. A missing navigation acknowledgement is treated as
@@ -141,6 +145,7 @@ After pairing:
 | Discovery reply window | 100 ms |
 | Auto-pair fallback to broadcast offer | 500 ms |
 | Navigation acknowledgement timeout | 300 ms |
+| Peer identity flash | 1 s |
 
 ## Browser support
 
@@ -211,6 +216,9 @@ After pairing:
 15. Add `^/c/` to `split_view_linker_forward_url_regexes`, reload both tabs and
     pair again; clicking a category link in A opens it in B. Remove `^/c/` and
     confirm category links stay in A again.
+16. With the panel open on the paired controller, click the green linked status
+    line; B flashes its `rss` icon for one second. Do the same from B's panel
+    and confirm A flashes `tower-cell`.
 
 ## Files
 

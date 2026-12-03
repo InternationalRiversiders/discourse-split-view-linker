@@ -10,15 +10,16 @@ const PROTOCOL_VERSION = 1;
 const ICON_MASTER = "split-view-linker-tower-cell";
 const ICON_CONTROLLED = "split-view-linker-rss";
 
-const OFFER_TTL = 1500;
+const OFFER_TTL = 1_200;
 const OFFER_MAX_DURATION = 60_000;
 const TICK_INTERVAL = 1000;
 const EXPIRY_INTERVAL = 200;
-const PEER_OFFLINE_AFTER = 5000;
+const PEER_OFFLINE_AFTER = 3_000;
 const RESUME_RETRY_FOR = 5000;
-const ACCEPT_TIMEOUT = 8000;
-const NAVIGATE_ACK_TIMEOUT = 600;
-const DISCOVERY_DELAY = 150;
+const ACCEPT_TIMEOUT = 3_000;
+const NAVIGATE_ACK_TIMEOUT = 300;
+const DISCOVERY_TIMEOUT = 100;
+const AUTO_PAIR_FALLBACK = 500;
 
 function randomId() {
   if (globalThis.crypto?.randomUUID) {
@@ -119,9 +120,8 @@ class SplitViewLinker {
   #container = null;
   #sidebarAnimateTimer = null;
   #forwardRegexCache = null;
-  #knownTabs = new Map();
   #offlineClickUrl = null;
-  #offerReadyAt = 0;
+  #discovery = null;
 
   get paired() {
     return this.mode === "paired" && Boolean(this.pair);
@@ -380,15 +380,16 @@ class SplitViewLinker {
     }
 
     this.mode = "offering";
-    this.offer = { requestId: randomId(), startedAt: Date.now() };
+    this.offer = {
+      requestId: randomId(),
+      startedAt: Date.now(),
+      autoTabId: null,
+      autoUntil: 0,
+    };
     this.incomingOffer = null;
     this.pendingAccept = false;
     this.#setNotice(null);
-    // Give other tabs a moment to announce themselves so the offer can carry
-    // the "only two visible tabs" signal.
-    this.#offerReadyAt = Date.now() + DISCOVERY_DELAY;
-    this.#post("discover");
-    setTimeout(() => this.#sendOffer(), DISCOVERY_DELAY);
+    this.#startDiscovery();
   };
 
   cancelOffer = () => {
@@ -477,13 +478,9 @@ class SplitViewLinker {
       return;
     }
 
-    if (data.type === "hello") {
-      if (data.fromTabId === this.tabId) {
-        if (data.instanceId && data.instanceId !== this.#instanceId) {
-          this.#handleHelloConflict(data);
-        }
-      } else {
-        this.#rememberTab(data);
+    if (data.type === "hello" && data.fromTabId === this.tabId) {
+      if (data.instanceId && data.instanceId !== this.#instanceId) {
+        this.#handleHelloConflict(data);
       }
       return;
     }
@@ -543,47 +540,95 @@ class SplitViewLinker {
       case "suspend":
         this.#handleSuspend(data);
         break;
-      case "tab-bye":
-        this.#knownTabs.delete(data.fromTabId);
-        break;
       case "discover":
-        this.#post("hello", {
-          instanceId: this.#instanceId,
-          startedAt: this.#startedAt,
+        this.#post("discover-ack", {
+          targetTabId: data.fromTabId,
+          discoveryId: data.discoveryId,
+          available: this.isVisible && this.mode === "idle" && !this.pair,
         });
         break;
+      case "discover-ack":
+        this.#handleDiscoverAck(data);
+        break;
     }
   }
 
-  #rememberTab(data) {
-    this.#knownTabs.set(data.fromTabId, {
-      lastSeen: Date.now(),
-      visible: data.visible !== false,
-    });
+  #startDiscovery() {
+    const discovery = {
+      id: randomId(),
+      replies: new Set(),
+      timer: null,
+    };
+    this.#discovery = discovery;
+    this.#post("discover", { discoveryId: discovery.id });
+    discovery.timer = setTimeout(
+      () => this.#finishDiscovery(),
+      DISCOVERY_TIMEOUT
+    );
   }
 
-  #visibleOtherTabCount(excludeTabId = null) {
-    const now = Date.now();
-    let count = 0;
+  #handleDiscoverAck(data) {
+    const discovery = this.#discovery;
 
-    for (const [tabId, info] of this.#knownTabs) {
-      if (tabId === excludeTabId) {
-        continue;
-      }
-
-      if (now - info.lastSeen > PEER_OFFLINE_AFTER) {
-        continue;
-      }
-
-      if (info.visible) {
-        count++;
-      }
+    if (
+      !discovery ||
+      data.targetTabId !== this.tabId ||
+      data.discoveryId !== discovery.id ||
+      data.available !== true
+    ) {
+      return;
     }
 
-    return count;
+    discovery.replies.add(data.fromTabId);
+
+    if (discovery.replies.size > 1) {
+      this.#finishDiscovery();
+    }
+  }
+
+  #finishDiscovery() {
+    const discovery = this.#discovery;
+    if (!discovery) {
+      return;
+    }
+
+    this.#discovery = null;
+    clearTimeout(discovery.timer);
+
+    if (this.mode !== "offering" || !this.offer) {
+      return;
+    }
+
+    const replies = [...discovery.replies];
+
+    if (replies.length === 1) {
+      const requestId = this.offer.requestId;
+      this.offer.autoTabId = replies[0];
+      this.offer.autoUntil = Date.now() + AUTO_PAIR_FALLBACK;
+
+      setTimeout(() => {
+        if (
+          this.mode !== "offering" ||
+          !this.offer ||
+          this.offer.requestId !== requestId ||
+          !this.offer.autoTabId
+        ) {
+          return;
+        }
+
+        this.offer.autoTabId = null;
+        this.#sendOffer();
+      }, AUTO_PAIR_FALLBACK);
+    }
+
+    this.#sendOffer();
   }
 
   #handleOffer(data) {
+    if (data.targetTabId && data.targetTabId !== this.tabId) {
+      return;
+    }
+
     if (this.pendingAccept) {
       return;
     }
@@ -622,10 +667,10 @@ class SplitViewLinker {
   #canAutoAccept(data) {
     return (
       data.auto === true &&
+      data.targetTabId === this.tabId &&
       this.mode === "idle" &&
       !this.pair &&
-      this.isVisible &&
-      this.#visibleOtherTabCount(data.fromTabId) === 0
+      this.isVisible
     );
   }
 
@@ -1042,20 +1087,6 @@ class SplitViewLinker {
   }
 
   #tick() {
-    const now = Date.now();
-
-    for (const [tabId, info] of this.#knownTabs) {
-      if (now - info.lastSeen > PEER_OFFLINE_AFTER) {
-        this.#knownTabs.delete(tabId);
-      }
-    }
-
-    // Periodic tab presence powers the "only two visible tabs" auto-pair.
-    this.#post("hello", {
-      instanceId: this.#instanceId,
-      startedAt: this.#startedAt,
-    });
-
     if (this.peerOnline) {
       this.#offlineClickUrl = null;
     }
@@ -1095,19 +1126,25 @@ class SplitViewLinker {
   }
 
   #sendOffer() {
-    if (
-      this.mode !== "offering" ||
-      !this.offer ||
-      Date.now() < this.#offerReadyAt
-    ) {
+    if (this.mode !== "offering" || !this.offer || this.#discovery) {
       return;
     }
 
-    this.#post("offer", {
+    if (this.offer.autoTabId && Date.now() > this.offer.autoUntil) {
+      this.offer.autoTabId = null;
+    }
+
+    const payload = {
       requestId: this.offer.requestId,
       startedAt: this.offer.startedAt,
-      auto: this.#visibleOtherTabCount() === 1,
-    });
+    };
+
+    if (this.offer.autoTabId) {
+      payload.targetTabId = this.offer.autoTabId;
+      payload.auto = true;
+    }
+
+    this.#post("offer", payload);
   }
 
   #stopOffer(reason, notify) {
@@ -1118,7 +1155,7 @@ class SplitViewLinker {
     }
 
     this.offer = null;
-    this.#offerReadyAt = 0;
+    this.#clearDiscovery();
 
     if (requestId) {
       this.#post("offer-end", { requestId, reason });
@@ -1200,8 +1237,6 @@ class SplitViewLinker {
   }
 
   #onPageHide() {
-    this.#post("tab-bye");
-
     if (!this.pair) {
       return;
     }
@@ -1210,6 +1245,13 @@ class SplitViewLinker {
       targetTabId: this.pair.peerTabId,
       pairId: this.pair.pairId,
     });
+  }
+
+  #clearDiscovery() {
+    if (this.#discovery) {
+      clearTimeout(this.#discovery.timer);
+      this.#discovery = null;
+    }
   }
 
   #clearPairLocal(reason, notify) {
@@ -1230,7 +1272,7 @@ class SplitViewLinker {
     this.#pendingNavigate = null;
     this.#pendingNavigateTimer = null;
     this.#offlineClickUrl = null;
-    this.#offerReadyAt = 0;
+    this.#clearDiscovery();
     this.#saveStorage();
 
     if (!notify) {

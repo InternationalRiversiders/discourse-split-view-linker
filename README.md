@@ -57,7 +57,7 @@ After pairing:
   too if its sidebar is collapsed.
 - If the controller is paired but the controlled tab is known offline, a matching
   link click is blocked with a notice; clicking the same link again cancels the
-  pairing. A forwarded click that is not acknowledged within 600 ms is treated
+  pairing. A forwarded click that is not acknowledged within 300 ms is treated
   the same way: the controller never navigates itself.
 
 ## Behaviour details
@@ -81,13 +81,18 @@ After pairing:
   bottom-left of `#main-outlet` while that tab's sidebar is collapsed; expanding
   the sidebar hides the floating copy, and the sidebar-footer button is used
   instead. Both buttons open the same panel.
-- If exactly one other visible tab is detected when pairing starts, it accepts
-  automatically and no overlay is rendered. With two or more other visible tabs,
-  every visible tab shows the overlay and the user chooses.
+- When pairing starts, the initiating tab broadcasts `discover` and waits
+  **100 ms**. Idle, unpaired, visible tabs reply with a targeted `discover-ack`;
+  exactly one reply means that tab is paired automatically with a targeted
+  offer. If it does not accept within **500 ms**, the initiator falls back to the
+  normal broadcast offer and overlay.
+- Unpaired tabs do not broadcast periodically: they send `hello` once at startup
+  (for duplicate-tab detection) and answer `discover`. Only paired tabs send
+  periodic `presence`.
 - Only tabs with `document.visibilityState === "visible"` render the overlay or
   accept. A background tab shows the overlay when it becomes visible if the
   offer is still being broadcast.
-- An offer is broadcast every **1 second** and expires **1.5 seconds** after the
+- An offer is broadcast every **1 second** and expires **1.2 seconds** after the
   last broadcast. Receiving `offer-end`, `offer-cancel`, or a `paired` result
   closes the overlay.
 - If a tab already has a pairing and accepts another request, the overlay warns
@@ -120,13 +125,14 @@ After pairing:
 | Constant | Value |
 | --- | --- |
 | Offer broadcast interval | 1000 ms |
-| Offer validity after last broadcast | 1500 ms |
+| Offer validity after last broadcast | 1200 ms |
 | Offer maximum duration | 60 s |
-| Peer considered offline after no presence | 5 s |
+| Peer considered offline after no presence | 3 s |
 | Resume retry window after reload | 5 s |
-| Accept handshake timeout | 8 s |
-| Discovery delay before the first offer | 150 ms |
-| Navigation acknowledgement timeout | 600 ms |
+| Accept handshake timeout | 3 s |
+| Discovery window before the offer | 100 ms |
+| Auto-pair fallback to broadcast offer | 500 ms |
+| Navigation acknowledgement timeout | 300 ms |
 
 ## Browser support
 

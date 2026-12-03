@@ -117,7 +117,6 @@ class SplitViewLinker {
   #regeneratedTabId = false;
   #container = null;
   #sidebarAnimateTimer = null;
-  #pendingSidebarHide = false;
 
   get paired() {
     return this.mode === "paired" && Boolean(this.pair);
@@ -233,10 +232,11 @@ class SplitViewLinker {
 
       // A controlled pane always comes back with its sidebar collapsed, even
       // when the user had expanded it before reloading. This is still
-      // tab-local state and never touches the persisted preference.
+      // tab-local state and never touches the persisted preference. Only the
+      // tracked field is written here, so no viewport-dependent getter is read
+      // during the site initialization phase.
       if (this.role === "controlled") {
-        this.#pendingSidebarHide = true;
-        this.#collapseApplicationSidebar();
+        this.#hideSidebarState();
       }
     }
   }
@@ -244,13 +244,6 @@ class SplitViewLinker {
   // Called by the api initializer after each client-side route change.
   onPageChange() {
     this.panelOpen = false;
-
-    // The controller may not be fully initialised when `start()` runs; retry
-    // once on the first rendered route.
-    if (this.#pendingSidebarHide) {
-      this.#pendingSidebarHide = false;
-      this.#collapseApplicationSidebar();
-    }
 
     if (this.mode !== "paired") {
       return;
@@ -625,6 +618,34 @@ class SplitViewLinker {
     this.#collapseApplicationSidebar();
   }
 
+  // Boot-safe variant: only writes the tab-local tracked field, never reads
+  // the viewport-dependent `sidebarEnabled` / `showSidebar` getters (reading
+  // those during the site initialization phase triggers
+  // `discourse.static-viewport-initialization`).
+  #hideSidebarState() {
+    try {
+      const controller = this.#container?.lookup?.("controller:application");
+
+      if (!controller) {
+        return;
+      }
+
+      // `showSidebar` is per-tab UI state; the user's persisted preference is
+      // only written by `toggleSidebar()` (as `sidebar-hidden` in the
+      // key-value store). Never call that here, and write the tracked field
+      // directly so a theme override of the public setter cannot persist the
+      // auto-collapse either. A reload or a new tab therefore keeps the
+      // sidebar exactly as the user left it.
+      if ("_showSidebar" in controller) {
+        controller._showSidebar = false;
+      } else {
+        controller.set("showSidebar", false);
+      }
+    } catch {
+      // Collapsing the sidebar is a convenience; pairing works without it.
+    }
+  }
+
   #collapseApplicationSidebar() {
     try {
       const controller = this.#container?.lookup?.("controller:application");
@@ -640,17 +661,7 @@ class SplitViewLinker {
         this.#sidebarAnimateTimer = null;
       }, 250);
 
-      // `showSidebar` is per-tab UI state; the user's persisted preference is
-      // only written by `toggleSidebar()` (as `sidebar-hidden` in the
-      // key-value store). Never call that here, and write the tracked field
-      // directly so a theme override of the public setter cannot persist the
-      // auto-collapse either. A reload or a new tab therefore keeps the
-      // sidebar exactly as the user left it.
-      if ("_showSidebar" in controller) {
-        controller._showSidebar = false;
-      } else {
-        controller.set("showSidebar", false);
-      }
+      this.#hideSidebarState();
     } catch {
       // Collapsing the sidebar is a convenience; pairing works without it.
     }

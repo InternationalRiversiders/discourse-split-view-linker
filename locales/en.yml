@@ -22,7 +22,7 @@ en:
     notice_duplicate: "This tab appears to be a duplicate, so its pairing was reset"
     timeout: "Pairing timed out, please try again"
     notice_not_visible: "Switch to this tab before starting pairing"
-    notice_peer_unavailable: "The controlled pane is not responding; click the same link again to cancel the pairing"
+    notice_peer_unavailable: "The controlled pane is not responding; click the same link again to disconnect and open it here"
     overlay_title: "Split-screen pairing request"
     overlay_description: "\"%{title}\" wants to pair with this tab and make it the controlled pane"
     overlay_warning_paired_master: "Accepting will disconnect the pane this tab currently controls (\"%{title}\") and make this tab the new controlled pane"

@@ -22,7 +22,7 @@ zh_CN:
     notice_duplicate: "此页面似乎是复制出来的标签页，联动状态已重置"
     timeout: "配对超时，请重试"
     notice_not_visible: "请先切换到这个标签页，再发起配对"
-    notice_peer_unavailable: "被控端没有响应，再次点击相同链接取消配对"
+    notice_peer_unavailable: "被控端没有响应，再次点击相同链接将断开配对并在此页面打开"
     overlay_title: "分屏联动请求"
     overlay_description: "「%{title}」希望与当前页面配对，并把当前页面设为被控端"
     overlay_warning_paired_master: "接受后将断开本页面当前主控的「%{title}」，并把当前页面设为新的被控端"

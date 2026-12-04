@@ -483,6 +483,9 @@ class SplitViewLinker {
       if (this.#offlineClickUrl === url.href) {
         this.#offlineClickUrl = null;
         this.disconnect();
+        // The user asked to open the link by clicking it a second time; the
+        // controlled pane is unreachable, so continue in this tab.
+        DiscourseURL.routeTo(url.href);
         return;
       }
 

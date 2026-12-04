@@ -116,6 +116,7 @@ javascripts/discourse/lib/split-view-linker.js
 - 命中后 `preventDefault()` + `stopImmediatePropagation()`，发送 `navigate`。
 - 被控端用同一组正则校验 `navigate` 后调用 `DiscourseURL.routeTo`。
 - 主控端 300ms 内未收到 `navigate-ack`：视为对端离线并提示，不自行跳转；再次点击同一链接可断开配对并在主控页打开该链接。
+- Horizon 高上下文卡片：点击 `.topic-excerpt` 正文（但不是 `.topic-excerpt-more`）时，取同一行 `a.raw-topic-link` 的 href 转发，匹配 Horizon 的 `topic-list-item-click` 行为。不会全局把“无楼层号”链接改写为上次阅读位置；非 Horizon 主题和「阅读更多」保留原 href。
 
 ## 定时器
 

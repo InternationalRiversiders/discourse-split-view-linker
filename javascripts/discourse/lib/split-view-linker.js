@@ -436,10 +436,16 @@ class SplitViewLinker {
       return;
     }
 
-    const link = event.target.closest("a[href]");
+    let link = event.target.closest("a[href]");
     if (!link || link.closest(".split-view-linker")) {
       return;
     }
+
+    // Horizon's high-context cards redirect excerpt clicks to the topic title
+    // link (last unread), except for the explicit "read more" affordance.
+    // Our capture handler runs before that theme transformer, so mirror it
+    // here instead of treating an excerpt href as an ordinary topic link.
+    link = this.#resolveHorizonExcerptLink(link, event.target);
 
     if (link.target && link.target !== "_self") {
       return;
@@ -1530,6 +1536,18 @@ class SplitViewLinker {
   #clearPendingAcceptTimer() {
     clearTimeout(this.#pendingAcceptTimer);
     this.#pendingAcceptTimer = null;
+  }
+
+  #resolveHorizonExcerptLink(link, target) {
+    if (
+      !link.classList.contains("topic-excerpt") ||
+      !link.closest(".hc-topic-card") ||
+      target.closest(".topic-excerpt-more")
+    ) {
+      return link;
+    }
+
+    return link.closest("tr")?.querySelector("a.raw-topic-link") || link;
   }
 
   #isForwardableUrl(url) {

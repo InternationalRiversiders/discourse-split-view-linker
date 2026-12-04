@@ -100,7 +100,7 @@ javascripts/discourse/lib/split-view-linker.js
 
 - 设置项 `split_view_linker_forward_url_regexes` 是 `list`（`simple`）类型，后台每项单独一行。
 - 正则只匹配 `URL.pathname`，不匹配查询字符串和锚点；转发时仍发送完整 `href`。
-- 默认 `^/t/`；子目录部署使用 `^/forum/t/` 之类的前缀。
+- 默认列表为 `^/t/` 和 `^/u/`；子目录部署使用 `^/forum/t/`、`^/forum/u/` 之类的前缀。
 - 后台按行编辑，但底层仍用 `|` 拼接；单个正则里不要使用 `|`，需要或关系时添加多个列表项。
 
 ### 点击拦截
